@@ -8,10 +8,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev             # Dev-Server starten (http://localhost:5173)
 npm run build           # Produktions-Build (Output: dist/)
 npm run preview         # Build lokal vorschauen
+npm test                # Automatische Tests (Vitest, tests/)
 npm run generate-icons  # PWA-Icons neu generieren (braucht sharp)
 ```
 
-Kein Test-Runner vorhanden. Kein Linter konfiguriert.
+Kein Linter konfiguriert.
+
+**Tests** (`tests/`): spielen ganze Zufallspartien aller drei Spiele inkl. Verlassen gegen ein Firestore im Speicher (`tests/fakeFirestore.ts`, per Alias in `vitest.config.mts`) – nie gegen die echte Datenbank. Nach jeder Änderung an Logik oder Actions laufen lassen; Fehler nennen den Seed zum Nachspielen.
 
 ## Architektur
 
