@@ -38,7 +38,7 @@ const CARD_STANDARD_RULES: Record<string, string> = {
 
 
 export default function CircleLobby({ room, playerId }: Props) {
-  const isHost = room.hostId === playerId;
+  const isHost = !!room.isLocal || room.hostId === playerId;
   const [leaveMsg, setLeaveMsg] = useState('');
   const { busy, run } = useAction();
   const prevOrderRef = useRef<string[]>(room.playerOrder);

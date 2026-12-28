@@ -1,5 +1,6 @@
 import { doc, runTransaction, Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
+import { forgetLeave } from './leaveQueue';
 
 export const MAX_PLAYERS = 15;
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -57,6 +58,12 @@ export async function updateRoomTx<T>(
   });
 }
 
+/** Another player takes over when the host is gone; no-op if the host changed in the meantime. */
+export async function claimHost(col: string, id: string, playerId: string, absentHostId: string): Promise<void> {
+  await updateRoomTx<{ hostId: string; playerOrder: string[] }>(col, id, cur =>
+    cur.hostId === absentHostId && cur.playerOrder.includes(playerId) ? { hostId: playerId } : null);
+}
+
 interface JoinableRoom {
   status: string;
   isLocal?: boolean;
@@ -75,6 +82,7 @@ export async function joinRoomTx(
   randomPosition: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
   const ref = doc(db, col, roomId.toUpperCase());
+  forgetLeave(col, ref.id);
   return runTransaction(db, async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists()) return { ok: false, error: 'Raum nicht gefunden.' };

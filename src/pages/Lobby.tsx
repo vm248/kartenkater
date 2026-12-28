@@ -4,7 +4,7 @@ import type { GameRoom, GameSettings } from '../types';
 import { updateSettings, startGame, kickPlayer } from '../gameActions';
 import { clampSettings, guessCardBudget } from '../gameLogic';
 import { MAX_PLAYERS } from '../roomUtils';
-import { useAction } from '../useAction';
+import { reportFailure, useAction } from '../useAction';
 import { playerColor } from '../playerColors';
 import RoomShareButtons from '../components/RoomShareButtons';
 
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export default function Lobby({ room, playerId }: Props) {
-  const isHost = room.hostId === playerId;
+  const isHost = !!room.isLocal || room.hostId === playerId;
   const [settings, setSettings] = useState<GameSettings>(room.settings);
   // Number inputs keep the raw text while typing; the clamped value is saved
   const [draft, setDraft] = useState<Partial<Record<keyof GameSettings, string>>>({});
@@ -48,7 +48,13 @@ export default function Lobby({ room, playerId }: Props) {
     const next = clampSettings({ ...settings, ...partial });
     setSettings(next);
     setSaving(true);
-    try { await updateSettings(room.id, next); } finally { setSaving(false); }
+    try {
+      await updateSettings(room.id, next);
+    } catch (err) {
+      reportFailure(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function numberInput(key: 'cardsPerRound' | 'guessDeckCount' | 'pyramidRows' | 'busDeckCount', label: string, min: number, max: number) {
@@ -216,7 +222,7 @@ export default function Lobby({ room, playerId }: Props) {
                   </div>
                 )}
                 <button
-                  onClick={() => run(() => startGame(room))}
+                  onClick={() => run(() => startGame(room, settings))}
                   disabled={room.playerOrder.length < 2 || tooFewCards || busy}
                 >
                   <Play size={16} strokeWidth={2} /> Spiel starten

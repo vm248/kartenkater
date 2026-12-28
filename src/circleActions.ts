@@ -1,6 +1,6 @@
 import {
   doc, updateDoc, deleteDoc, deleteField, FieldPath,
-  collection, query, where, getDocs,
+  collection, query, where, getDocs, Timestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Player } from './types';
@@ -16,9 +16,8 @@ const COL = 'circle';
 
 async function cleanupOldCircleRooms(): Promise<void> {
   try {
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
     const [oldSnap, emptySnap] = await Promise.all([
-      getDocs(query(collection(db, COL), where('createdAt', '<', cutoff))),
+      getDocs(query(collection(db, COL), where('expireAt', '<', Timestamp.now()))),
       getDocs(query(collection(db, COL), where('playerOrder', '==', []))),
     ]);
     const refs = new Map([...oldSnap.docs, ...emptySnap.docs].map(d => [d.id, d.ref]));
@@ -96,6 +95,15 @@ function removalUpdate(room: CircleRoom, playerId: string): Record<string, unkno
     [`players.${playerId}`]: deleteField(),
   };
 
+  // Keep the starter rotation on the right person. During a round startIndex is the player
+  // who started it; if they leave, the seat before them counts, so nobody is skipped next time.
+  const seat = room.playerOrder.indexOf(playerId);
+  const start = (room.startIndex ?? 0) % room.playerOrder.length;
+  const count = newOrder.length;
+  if (seat < start) update.startIndex = start - 1;
+  else if (seat > start) update.startIndex = start;
+  else update.startIndex = room.status === 'lobby' ? start % count : (start - 1 + count) % count;
+
   if (room.hostId === playerId) update.hostId = newOrder[0];
   if (room.daumenKingId === playerId) {
     update.daumenKingId = null;
@@ -108,6 +116,11 @@ function removalUpdate(room: CircleRoom, playerId: string): Record<string, unkno
     // If the leaving player drew a card that wasn't confirmed yet, finish their turn for them
     if (room.pendingAction?.playerId === playerId) {
       update.pendingAction = null;
+      // Their Dame was never confirmed, so there is no rule to follow
+      if (room.pendingAction.type === 'queen' && room.lastQueenId === playerId) {
+        update.lastQueenId = null;
+        update.lastQueenName = null;
+      }
       if (room.cards.every(c => c.drawn)) update.status = 'finished';
     }
   }
@@ -118,7 +131,7 @@ export async function kickCirclePlayer(room: CircleRoom, targetId: string): Prom
   await updateRoomTx<CircleRoom>(COL, room.id, cur => removalUpdate(cur, targetId));
 }
 
-export async function leaveCircleRoom(room: CircleRoom, playerId: string): Promise<void> {
+export async function leaveCircleRoom(room: Pick<CircleRoom, 'id'>, playerId: string): Promise<void> {
   await updateRoomTx<CircleRoom>(COL, room.id, cur => removalUpdate(cur, playerId));
 }
 
@@ -132,6 +145,7 @@ export async function startCircleGame(room: CircleRoom): Promise<void> {
     const start = (cur.startIndex ?? 0) % cur.playerOrder.length;
     return {
       status: 'playing',
+      expireAt: roomExpiry(),
       cards: createCircleDeck(),
       cardAngles: generateCardAngles(),
       currentPlayerIndex: start,

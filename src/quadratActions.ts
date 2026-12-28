@@ -1,4 +1,4 @@
-import { doc, deleteDoc, deleteField, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, deleteDoc, deleteField, collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Player } from './types';
 import type { QuadratRoom, QCell } from './quadratTypes';
@@ -13,9 +13,8 @@ const COL = 'quadrat';
 
 async function cleanupOldQuadratRooms(): Promise<void> {
   try {
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
     const [oldSnap, emptySnap] = await Promise.all([
-      getDocs(query(collection(db, COL), where('createdAt', '<', cutoff))),
+      getDocs(query(collection(db, COL), where('expireAt', '<', Timestamp.now()))),
       getDocs(query(collection(db, COL), where('playerOrder', '==', []))),
     ]);
     const refs = new Map([...oldSnap.docs, ...emptySnap.docs].map(d => [d.id, d.ref]));
@@ -130,7 +129,7 @@ export async function kickQuadratPlayer(room: QuadratRoom, targetId: string): Pr
   await updateRoomTx<QuadratRoom>(COL, room.id, cur => removalUpdate(cur, targetId));
 }
 
-export async function leaveQuadratRoom(room: QuadratRoom, playerId: string): Promise<void> {
+export async function leaveQuadratRoom(room: Pick<QuadratRoom, 'id'>, playerId: string): Promise<void> {
   await updateRoomTx<QuadratRoom>(COL, room.id, cur => removalUpdate(cur, playerId));
 }
 
@@ -144,6 +143,7 @@ export async function startQuadratGame(room: QuadratRoom): Promise<void> {
     const { grid, remaining } = createInitialGrid(createQuadratDeck());
     return {
       status: 'playing',
+      expireAt: roomExpiry(),
       grid,
       deck: remaining,
       discard: [],
@@ -202,9 +202,10 @@ export async function makeQuadratGuess(
   });
 }
 
-export async function confirmQuadratDrink(room: QuadratRoom): Promise<void> {
+export async function confirmQuadratDrink(room: QuadratRoom, playerId: string): Promise<void> {
   await updateRoomTx<QuadratRoom>(COL, room.id, cur => {
     if (cur.status !== 'playing' || !cur.awaitingDrinkConfirm || !cur.lastAction) return null;
+    if (cur.playerOrder[cur.currentPlayerIndex] !== playerId) return null;
     return {
       ...replaceConnected(cur, cur.lastAction.cellIndex),
       currentPlayerIndex: (cur.currentPlayerIndex + 1) % cur.playerOrder.length,
@@ -216,6 +217,7 @@ export async function confirmQuadratDrink(room: QuadratRoom): Promise<void> {
 export async function giveSip(room: QuadratRoom, targetId: string): Promise<void> {
   await updateRoomTx<QuadratRoom>(COL, room.id, cur => {
     if (cur.status !== 'distributing' || cur.sipsRemaining <= 0) return null;
+    if (!cur.playerOrder.includes(targetId)) return null;
     return {
       [`sipsGiven.${targetId}`]: (cur.sipsGiven?.[targetId] ?? 0) + 1,
       sipsRemaining: cur.sipsRemaining - 1,
@@ -244,10 +246,10 @@ export async function restartQuadratGame(room: QuadratRoom): Promise<void> {
   });
 }
 
-export async function passQuadratTurn(room: QuadratRoom): Promise<void> {
+export async function passQuadratTurn(room: QuadratRoom, playerId: string): Promise<void> {
   await updateRoomTx<QuadratRoom>(COL, room.id, cur => {
     if (cur.status !== 'playing' || cur.awaitingDrinkConfirm) return null;
-    if (cur.currentPlayerIndex !== room.currentPlayerIndex) return null;
+    if (cur.playerOrder[cur.currentPlayerIndex] !== playerId) return null;
     return {
       currentPlayerIndex: (cur.currentPlayerIndex + 1) % cur.playerOrder.length,
       streak: 0,

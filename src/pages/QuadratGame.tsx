@@ -205,13 +205,13 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
 
   async function handlePass() {
     await run(async () => {
-      await passQuadratTurn(room);
+      await passQuadratTurn(room, playerId);
       setPassPopup(false);
     });
   }
 
   async function handleConfirmDrink() {
-    await run(() => confirmQuadratDrink(room));
+    await run(() => confirmQuadratDrink(room, playerId));
   }
 
   const impossible = selectedCell !== null ? impossibleQuadratOptions(selectedCell, grid) : [];

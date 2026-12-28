@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function QuadratLobby({ room, playerId }: Props) {
-  const isHost = room.hostId === playerId;
+  const isHost = !!room.isLocal || room.hostId === playerId;
   const [leaveMsg, setLeaveMsg] = useState('');
   const [showRules, setShowRules] = useState(false);
   const { busy, run } = useAction();
