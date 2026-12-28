@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev             # Dev-Server starten (http://localhost:5173)
 npm run build           # Produktions-Build (Output: dist/)
 npm run preview         # Build lokal vorschauen
-npm test                # Automatische Tests (Vitest, tests/)
+npm test                # Automatische Tests (Vitest, tests/) – laufen auch bei jedem Push auf GitHub (.github/workflows/tests.yml)
 npm run generate-icons  # PWA-Icons neu generieren (braucht sharp)
 ```
 
