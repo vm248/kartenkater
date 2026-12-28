@@ -85,7 +85,8 @@ export default function Lobby({ room, playerId }: Props) {
   }
 
   return (
-    <div className="game-area">
+    <div className="game-area split-play half">
+      <div className="split-board">
       <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
 
       {!room.isLocal && (
@@ -130,7 +131,9 @@ export default function Lobby({ room, playerId }: Props) {
           );
         })}
       </ul>
+      </div>
 
+      <div className="split-actions">
       <div className="divider" />
       <div className="info-box" style={{ marginBottom: '1rem', fontSize: 13 }}>
         <p style={{ margin: 0, fontWeight: 600 }}>Kurzregeln</p>
@@ -208,7 +211,15 @@ export default function Lobby({ room, playerId }: Props) {
             </label>
           </div>
 
-          <div className="divider" />
+        </>
+      )}
+      </div>
+
+      {/* In landscape this stays pinned below the player list */}
+      <div className="split-dock">
+      {isHost && (
+        <>
+          <div className="divider split-hide" />
 
           {(() => {
             const { available, needed } = guessCardBudget(settings, room.playerOrder.length);
@@ -241,6 +252,7 @@ export default function Lobby({ room, playerId }: Props) {
       {!isHost && (
         <div className="waiting-text">Warte auf den Host…</div>
       )}
+      </div>
     </div>
   );
 }

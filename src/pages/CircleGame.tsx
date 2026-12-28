@@ -5,6 +5,7 @@ import {
   drawCard, confirmAction, useDaumen, restartCircleGame, customRuleFor,
 } from '../circleActions';
 import { haptic } from '../haptic';
+import { isScreenFlipped } from '../useFlip';
 import { useAction } from '../useAction';
 import { cardAngle, polar } from '../circleLogic';
 import { playerColor } from '../playerColors';
@@ -66,8 +67,10 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
     const rect = svg.getBoundingClientRect();
     const scaleX = SIZE / rect.width;
     const scaleY = SIZE / rect.height;
-    const mx = (e.clientX - rect.left) * scaleX - CENTER;
-    const my = (e.clientY - rect.top) * scaleY - CENTER;
+    // Screen turned upside down: tap coordinates are mirrored relative to the board
+    const dir = isScreenFlipped() ? -1 : 1;
+    const mx = dir * ((e.clientX - rect.left) * scaleX - CENTER);
+    const my = dir * ((e.clientY - rect.top) * scaleY - CENTER);
     const dist = Math.sqrt(mx * mx + my * my);
     if (dist < 40 || dist > R + CARD_H / 2 + 8) return;
 
@@ -242,15 +245,19 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
   // ---- Finished ----
   if (room.status === 'finished') {
     return (
-      <div className="game-area" style={{ textAlign: 'center' }}>
-        <Circle size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: 8 }} />
+      <div className="game-area split-play half" style={{ textAlign: 'center' }}>
+        <div className="split-board" style={{ textAlign: 'center' }}>
+        <Circle size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', margin: '0 auto 8px', display: 'block', flexShrink: 0 }} />
         <h2 style={{ margin: '0 0 8px' }}>Alle Karten gezogen!</h2>
         <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 24px' }}>Das Spiel ist vorbei.</p>
+        </div>
+        <div className="split-actions">
         {isHost ? (
           <button disabled={busy} onClick={() => run(() => restartCircleGame(room))}>Neue Runde</button>
         ) : (
           <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Warte auf den Host…</p>
         )}
+        </div>
       </div>
     );
   }

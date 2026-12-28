@@ -22,15 +22,15 @@ const GAMES: Game[] = [
 
 export default function GameSelection({ onSelect }: Props) {
   return (
-    <div className="game-area">
-      <div style={{ textAlign: 'center', marginBottom: 32, paddingTop: 8 }}>
+    <div className="game-area menu">
+      <div className="menu-title" style={{ textAlign: 'center', marginBottom: 32, paddingTop: 8 }}>
         <h1 style={{ margin: 0, fontSize: 30, letterSpacing: '-0.04em' }}>Kartenkater</h1>
         <p style={{ color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, margin: '6px 0 0', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
           Multiplayer Trinkspiele
         </p>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="menu-list">
         {GAMES.map(game => {
           const { Icon } = game;
           return (
@@ -83,7 +83,7 @@ export default function GameSelection({ onSelect }: Props) {
         })}
       </div>
 
-      <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, marginTop: 28, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+      <p className="menu-footer" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, marginTop: 28, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
         Kartenkater · Multiplayer
       </p>
     </div>

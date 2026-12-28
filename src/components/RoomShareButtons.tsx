@@ -30,7 +30,7 @@ export default function RoomShareButtons({ roomId, game }: Props) {
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: '1rem', flexWrap: 'wrap' }}>
+      <div className="share-row">
         <button className="copy-btn" onClick={handleCopyCode}>
           {codeCopied
             ? <><Check size={13} strokeWidth={2.5} /> Kopiert!</>
@@ -48,9 +48,9 @@ export default function RoomShareButtons({ roomId, game }: Props) {
 
       {showQr && (
         <div
-          style={{
+          className="overlay" style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 250,
           }}
           onClick={() => setShowQr(false)}
         >
@@ -74,7 +74,7 @@ export default function RoomShareButtons({ roomId, game }: Props) {
               </button>
             </div>
             <div style={{ background: '#fff', padding: 12, borderRadius: 12 }}>
-              <QRCodeSVG value={url} size={200} />
+              <QRCodeSVG value={url} size={200} style={{ display: 'block', width: 'min(200px, calc(100dvh - 210px))', height: 'auto' }} />
             </div>
             <div className="room-code" style={{ margin: 0, fontSize: 22 }}>{roomId}</div>
           </div>

@@ -33,7 +33,8 @@ export default function QuadratLobby({ room, playerId }: Props) {
   }, [room.playerOrder]);
 
   return (
-    <div className="game-area">
+    <div className="game-area split-play half">
+      <div className="split-board">
       <h1><Grid3x3 size={22} strokeWidth={1.75} /> Das Fenster</h1>
 
       {!room.isLocal && (
@@ -78,7 +79,9 @@ export default function QuadratLobby({ room, playerId }: Props) {
           );
         })}
       </ul>
+      </div>
 
+      <div className="split-actions">
       <div className="divider" />
 
       <div className="info-box" style={{ marginBottom: '1rem', fontSize: 13 }}>
@@ -140,6 +143,10 @@ export default function QuadratLobby({ room, playerId }: Props) {
         )}
       </div>
 
+      </div>
+
+      {/* In landscape this stays pinned below the player list */}
+      <div className="split-dock">
       {isHost && (
         <>
           <button onClick={() => run(() => startQuadratGame(room))} disabled={room.playerOrder.length < 2 || busy}>
@@ -156,6 +163,7 @@ export default function QuadratLobby({ room, playerId }: Props) {
       {!isHost && (
         <div className="waiting-text">Warte auf den Host…</div>
       )}
+      </div>
     </div>
   );
 }

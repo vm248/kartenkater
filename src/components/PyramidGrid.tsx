@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { PyramidCell } from '../types';
 import CardComponent from './CardComponent';
 
@@ -18,7 +19,7 @@ export default function PyramidGrid({ pyramid, rows }: Props) {
   }
 
   return (
-    <div className={compact ? 'pyramid-grid compact' : 'pyramid-grid'}>
+    <div className={compact ? 'pyramid-grid compact' : 'pyramid-grid'} style={{ '--rows': rows } as CSSProperties}>
       {rowArrays.map((row, ri) => (
         <div key={ri} className="pyramid-row">
           {row.map(cellIdx => {
