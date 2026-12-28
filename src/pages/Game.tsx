@@ -170,7 +170,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
         <h3>{isLocalMode ? `Karten von ${room.players[playerId]?.name ?? ''}` : 'Deine Karten'}</h3>
         <div className="player-hand">
           {myHand.length === 0 ? (
-            <span style={{ opacity: 0.5, fontSize: 14 }}>Noch keine Karten</span>
+            <span style={{ opacity: 0.8, fontSize: 14 }}>Noch keine Karten</span>
           ) : (
             <div className="card-row">
               {myHand.map((c, i) => <CardComponent key={i} card={c} />)}
@@ -189,7 +189,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
                 <span className="player-dot" style={{ background: color }} />
                 {room.players[id]?.name}
                 {id === playerId && !isLocalMode && ' (Du)'}
-                {isCurrent && <span className="badge" style={{ background: color }}>ist dran</span>}
+                {isCurrent && <span className="badge">ist dran</span>}
               </strong>
               <div className="card-row" style={{ marginTop: 6 }}>
                 {(room.players[id]?.hand ?? []).map((c, i) => (
@@ -198,7 +198,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
                     : <CardComponent key={i} card={null} faceDown small />
                 ))}
                 {(room.players[id]?.hand ?? []).length === 0 && (
-                  <span style={{ opacity: 0.4, fontSize: 13 }}>–</span>
+                  <span style={{ opacity: 0.8, fontSize: 13 }}>–</span>
                 )}
               </div>
             </div>
@@ -286,7 +286,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
                   <strong style={{ fontSize: 14 }}>{room.players[id]?.name}</strong>
                   <div className="card-row" style={{ marginTop: 6 }}>
                     {hand.length === 0
-                      ? <span style={{ opacity: 0.5, fontSize: 13 }}>Keine Karten mehr</span>
+                      ? <span style={{ opacity: 0.8, fontSize: 13 }}>Keine Karten mehr</span>
                       : hand.map((c, i) => <CardComponent key={i} card={c} small />)}
                   </div>
                 </div>
@@ -298,7 +298,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             <h3>Deine verbleibenden Karten</h3>
             <div className="player-hand">
               {myHand.length === 0 ? (
-                <span style={{ opacity: 0.5, fontSize: 14 }}>Keine Karten mehr – sehr gut!</span>
+                <span style={{ opacity: 0.8, fontSize: 14 }}>Keine Karten mehr – sehr gut!</span>
               ) : (
                 <div className="card-row">
                   {myHand.map((c, i) => <CardComponent key={i} card={c} />)}
@@ -405,7 +405,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
                 <span key={id} style={{ fontSize: 13, opacity: 0.7, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   {room.players[id]?.name}:{' '}
                   {picks?.[id]
-                    ? <Check size={13} strokeWidth={2.5} color="#10B981" />
+                    ? <Check size={13} strokeWidth={2.5} color="var(--green)" />
                     : <Clock size={13} strokeWidth={2} />}
                 </span>
               ))}
@@ -474,10 +474,13 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
     const hlImpossible = isHL && prev ? impossibleHigherLower(valueToNum(prev.value), minDeckValue(room.settings)) : [];
 
     return (
-      <div className="game-area">
-        <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
-        <h2>{room.busfahrerName} fährt Bus!</h2>
+      <div className="game-area split-play bus">
+        <div className="split-info">
+          <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
+          <h2>{room.busfahrerName} fährt Bus!</h2>
+        </div>
 
+        <div className="split-board">
         <div style={{ marginBottom: 8 }}>
           <h3>Aktuelle Karten</h3>
           <div className="bus-grid">
@@ -492,13 +495,16 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             <h3>Vergleichskarten</h3>
             <div className="bus-grid">
               {room.previousBusCards.map((c, i) => (
-                <CardComponent key={i} card={c} faceDown={c === null} />
+                <CardComponent key={i} card={c} faceDown={c === null} slotClass={isHL && !room.awaitingContinue && i === room.busIndex ? 'slot-corner' : undefined} />
               ))}
             </div>
           </div>
         )}
 
-        <p style={{ textAlign: 'center', opacity: 0.6, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+        </div>
+
+        <div className="split-actions">
+        <p style={{ textAlign: 'center', opacity: 0.8, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
           <Layers size={13} strokeWidth={2} /> {room.deck.length} Karten im Deck
         </p>
 
@@ -567,6 +573,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
               : `${room.busfahrerName} fährt gerade Bus…`}
           </div>
         )}
+        </div>
       </div>
     );
   }

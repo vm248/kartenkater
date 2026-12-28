@@ -27,8 +27,8 @@ export default function CardComponent({ card, faceDown = false, small = false, s
       className={`card-style ${isRed(card) ? 'red' : 'black'}${slotClass ? ` ${slotClass}` : ''}`}
       style={{ width: size.width, height: size.height, fontSize: size.fontSize }}
     >
-      <span>{card.suit}</span>
-      <span style={{ fontSize: size.fontSize * 0.75 }}>{card.value}</span>
+      <span style={{ fontSize: size.fontSize * 0.9 }}>{card.suit}</span>
+      <span>{card.value}</span>
     </div>
   );
 }

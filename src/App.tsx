@@ -978,7 +978,7 @@ export default function App() {
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           zIndex: 500, gap: 8, padding: '2rem', textAlign: 'center',
         }}>
-          <p style={{ opacity: 0.55, fontSize: 13, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', margin: 0 }}>
+          <p style={{ opacity: 0.8, fontSize: 13, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', margin: 0 }}>
             {room?.status === 'results' ? 'Stechen – jetzt dran' : room?.status === 'phase3' ? 'Busfahrer – jetzt dran' : 'Jetzt dran'}
           </p>
           <h1 style={{ fontSize: 34, margin: '4px 0 24px', color: 'var(--primary)' }}>
@@ -1055,7 +1055,7 @@ export default function App() {
               style={{ marginBottom: joinPromptError ? 8 : 16 }}
             />
             {joinPromptError && (
-              <p style={{ color: '#e53e3e', fontSize: 13, margin: '0 0 12px', fontWeight: 600 }}>{joinPromptError}</p>
+              <p style={{ color: 'var(--red)', fontSize: 13, margin: '0 0 12px', fontWeight: 600 }}>{joinPromptError}</p>
             )}
             {inRoom && (
               <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 0 12px', lineHeight: 1.5 }}>
@@ -1176,7 +1176,7 @@ export default function App() {
                   {errorText.length} / {ERROR_MAX_LENGTH}
                 </p>
                 {errorSendFailed && (
-                  <p style={{ margin: '0 0 10px', fontSize: 13, color: '#e53e3e', fontWeight: 600, textAlign: 'center' }}>
+                  <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--red)', fontWeight: 600, textAlign: 'center' }}>
                     Senden fehlgeschlagen. Bitte prüfe deine Verbindung.
                   </p>
                 )}

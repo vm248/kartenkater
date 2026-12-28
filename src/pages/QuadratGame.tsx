@@ -58,7 +58,7 @@ function ComparisonDisplay({ cell, grid }: { cell: QCell; grid: QCell[] }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13, opacity: 0.7 }}>Grenzen:</span>
         <CardComponent card={grid[p1].card} small />
-        <span style={{ opacity: 0.5 }}>–</span>
+        <span style={{ opacity: 0.8 }}>–</span>
         <CardComponent card={grid[p2].card} small />
       </div>
     );
@@ -89,7 +89,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
         <div className="game-area">
           <h1><Grid3x3 size={22} strokeWidth={1.75} /> Das Fenster</h1>
           {!room.isLocal && (
-            <p style={{ textAlign: 'center', fontSize: 12, opacity: 0.45, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
+            <p style={{ textAlign: 'center', fontSize: 12, opacity: 0.8, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
               {room.id}
             </p>
           )}
@@ -117,7 +117,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
                         <span className="player-dot" style={{ background: color }} />
                         {players[id]?.name}
                         {given > 0 && (
-                          <span className="badge" style={{ background: '#e74c3c', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                          <span className="badge" style={{ background: '#C01818', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                             {given}× <Beer size={10} strokeWidth={2} />
                           </span>
                         )}
@@ -161,7 +161,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
         <div className="game-area">
           <h1><Grid3x3 size={22} strokeWidth={1.75} /> Das Fenster</h1>
           {!room.isLocal && (
-            <p style={{ textAlign: 'center', fontSize: 12, opacity: 0.45, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
+            <p style={{ textAlign: 'center', fontSize: 12, opacity: 0.8, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
               {room.id}
             </p>
           )}
@@ -218,7 +218,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
   const impossible = selectedCell !== null ? impossibleQuadratOptions(selectedCell, grid) : [];
 
   return (
-    <div className="game-area fenster-play">
+    <div className="game-area split-play fenster">
       {passPopup && (
         <div style={{
           position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
@@ -232,7 +232,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
             <p style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>
               Verteile {sipsLabel(streak)}!
             </p>
-            <p style={{ opacity: 0.6, fontSize: 14, margin: '0 0 20px' }}>
+            <p style={{ opacity: 0.8, fontSize: 14, margin: '0 0 20px' }}>
               Sag deinen Mitspielern wer trinken muss. Danach ist der nächste Spieler dran.
             </p>
             <button onClick={handlePass} disabled={loading}>Verteilt – weitergeben</button>
@@ -240,10 +240,10 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
           </div>
         </div>
       )}
-      <div className="fenster-info">
+      <div className="split-info">
       <h1><Grid3x3 size={22} strokeWidth={1.75} /> Das Fenster</h1>
       {!room.isLocal && (
-        <p className="fenster-code" style={{ textAlign: 'center', fontSize: 12, opacity: 0.45, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
+        <p className="fenster-code" style={{ textAlign: 'center', fontSize: 12, opacity: 0.8, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
           {room.id}
         </p>
       )}
@@ -266,8 +266,10 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
 
       {/* Last action feedback */}
       {lastAction && (
-        <div key={JSON.stringify(lastAction)} className={`feedback ${lastAction.correct ? 'correct' : 'wrong'}`} style={{ marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {lastAction.correct ? <Check size={14} strokeWidth={2.5} /> : <X size={14} strokeWidth={2.5} />}
+        <div key={JSON.stringify(lastAction)} className={`feedback ${lastAction.correct ? 'correct' : 'wrong'}`} style={{ marginBottom: '0.75rem' }}>
+          {lastAction.correct
+            ? <Check size={14} strokeWidth={2.5} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+            : <X size={14} strokeWidth={2.5} style={{ verticalAlign: '-2px', marginRight: 5 }} />}
           {lastAction.playerName}: „{lastAction.guess}" – {cardLabel(lastAction.card)}
           {lastAction.compare?.length ? ` vs. ${lastAction.compare.map(cardLabel).join(' / ')}` : ''}
           {lastAction.correct ? ' – Richtig!' : ` – Falsch! ${lastAction.drinkCount}× trinken.`}
@@ -277,7 +279,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
       </div>
 
       {/* Grid */}
-      <div className="fenster-board">
+      <div className="split-board">
       <div className="fenster-grid" style={{
         transform: flipped ? 'rotate(180deg)' : undefined, transition: 'transform 0.35s',
         display: 'grid',
@@ -320,7 +322,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
 
       </div>
 
-      <div className="fenster-actions">
+      <div className="split-actions">
       {/* Guess panel */}
       {selectedCellData && isMyTurn && !awaitingDrinkConfirm && (
         <div className="info-box" style={{ marginTop: '0.5rem' }}>
@@ -355,7 +357,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
 
       {isMyTurn && !selectedCellData && !awaitingDrinkConfirm && (
         <div style={{ textAlign: 'center' }}>
-          <p style={{ opacity: 0.6, fontSize: 14, margin: '0 0 8px' }}>
+          <p style={{ opacity: 0.8, fontSize: 14, margin: '0 0 8px' }}>
             Tippe auf eine hervorgehobene Karte
           </p>
           {streak >= 1 && (
@@ -363,7 +365,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
               className="secondary"
               onClick={() => setPassPopup(true)}
               disabled={loading}
-              style={{ width: 'auto', padding: '8px 20px' }}
+              style={{ width: 'auto', margin: '0 auto', padding: '8px 20px' }}
             >
               Weitergeben ({sipsLabel(streak)} verteilen)
             </button>

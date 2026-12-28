@@ -25,7 +25,7 @@ const HOST_CONFIRM_AFTER_MS = 20000;
 const CARD_NAMES: Record<string, string> = { B: 'Bube', D: 'Dame', K: 'König', A: 'Ass' };
 
 function suitColor(suit: string): string {
-  return suit === '♥' || suit === '♦' ? '#e53e3e' : 'var(--text)';
+  return suit === '♥' || suit === '♦' ? 'var(--red)' : 'var(--text)';
 }
 
 export default function CircleGame({ room, playerId, isLocalMode }: Props) {
@@ -104,10 +104,8 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
     const hostMayConfirm = !isActor && isHost && waitedLong;
 
     return (
-      <div className="game-area" style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center',
-        justifyContent: 'center', minHeight: '70vh', gap: 12,
-      }}>
+      <div className="game-area circle-pending split-play card">
+        <div className="circle-stack split-info">
         {/* Active Daumenking / queen rule stay visible – they still apply during this card */}
         {room.daumenKingId && (
           <DaumenBar room={room} canUseDaumen={canUseDaumen} />
@@ -116,7 +114,10 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
           <RuleBar queenName={room.lastQueenName} />
         )}
 
+        </div>
+
         {/* Card display – flies up on mount */}
+        <div className="circle-stack split-board">
         <div style={{
           width: 90, height: 130, borderRadius: 14,
           background: 'var(--card)', border: '2.5px solid var(--border)',
@@ -133,11 +134,14 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
         <p style={{ fontWeight: 700, fontSize: 16, margin: '4px 0 0', color: 'var(--text-muted)' }}>
           {pa.playerName} hat gezogen
         </p>
+        </div>
+
+        <div className="circle-stack split-actions">
 
         {/* Gap notice – just shown, no pre-warning */}
         {pa.createdGap && (
           <div style={{
-            background: '#e53e3e', color: '#fff', borderRadius: 12,
+            background: '#C01818', color: '#fff', borderRadius: 12,
             padding: '8px 18px', fontWeight: 800, fontSize: 15, textAlign: 'center',
           }}>
             Lücke gerissen – {pa.playerName} muss exen!
@@ -230,6 +234,7 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
             Für {pa.playerName} weiter
           </button>
         )}
+        </div>
       </div>
     );
   }
@@ -255,7 +260,8 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
   const remaining = room.cards.length - drawnCount;
 
   return (
-    <div className="game-area" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
+    <div className="game-area split-play circle">
+      <div className="circle-stack split-info">
 
       {/* Persistent Daumenking button – always visible when active */}
       {room.daumenKingId && (
@@ -314,7 +320,10 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
         </div>
       )}
 
+      </div>
+
       {/* Circle SVG */}
+      <div className="circle-stack split-board">
       <div style={{
         width: '100%', maxWidth: 360, aspectRatio: '1',
         overflow: 'hidden', borderRadius: 20,
@@ -373,7 +382,7 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
                       x={-CARD_W / 2} y={-CARD_H / 2}
                       width={CARD_W} height={CARD_H} rx={3}
                       fill={isSelected ? 'var(--primary)' : 'var(--card)'}
-                      stroke={isSelected ? 'var(--primary)' : 'var(--border)'}
+                      stroke={isSelected ? 'var(--primary)' : 'var(--text-muted)'}
                       strokeWidth={isSelected ? 1.5 : 0.8}
                     />
                     {!isSelected && (
@@ -386,12 +395,15 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
           })}
         </svg>
       </div>
+      </div>
+
+      <div className="circle-stack split-actions">
 
       {/* Selected card confirm */}
       {isMyTurn && selectedIdx !== null && !room.pendingAction && (
-        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', maxWidth: 360 }}>
-          <button onClick={handleDraw} disabled={busy} style={{ maxWidth: 280 }}>Karte ziehen</button>
-          <button className="secondary" style={{ maxWidth: 280, marginTop: 6 }}
+        <div className="circle-draw">
+          <button onClick={handleDraw} disabled={busy}>Karte ziehen</button>
+          <button className="secondary"
             onClick={() => setSelectedIdx(null)}>
             Abbrechen
           </button>
@@ -411,7 +423,7 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
             const color = playerColor(room.playerOrder, id);
             const isActive = idx === room.currentPlayerIndex;
             return (
-              <li key={id} style={{ opacity: isActive ? 1 : 0.6 }}>
+              <li key={id} style={{ opacity: isActive ? 1 : 0.85 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span className="player-dot" style={{ background: color }} />
                   <span style={{ fontWeight: isActive ? 700 : 500 }}>{room.players[id]?.name}</span>
@@ -421,6 +433,7 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
             );
           })}
         </ul>
+      </div>
       </div>
     </div>
   );
@@ -461,7 +474,7 @@ function DaumenBar({ room, canUseDaumen }: {
       <ThumbsUp size={14} strokeWidth={2} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
       <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text-muted)' }}>
         Daumenking: <strong style={{ color: 'var(--text)' }}>{kingName}</strong>
-        <span style={{ marginLeft: 6, opacity: 0.6 }}>({room.daumenKingUses}×)</span>
+        <span style={{ marginLeft: 6 }}>({room.daumenKingUses}×)</span>
       </span>
       <button
         onClick={() => run(() => useDaumen(room, kingId))}
