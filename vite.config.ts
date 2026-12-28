@@ -3,6 +3,20 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // Rarely changing libraries stay cached when only app code is updated.
+        // firebase/auth is left out so it is still only loaded by the dashboard.
+        codeSplitting: {
+          groups: [
+            { name: 'firestore', test: /node_modules[\\/]@firebase[\\/](firestore|app|util|component|logger|webchannel-wrapper)[\\/]/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

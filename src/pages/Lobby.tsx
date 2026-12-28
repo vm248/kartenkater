@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Bus, LogOut, Play, AlertTriangle, X, ChevronDown, ChevronUp } from 'lucide-react';
 import type { GameRoom, GameSettings } from '../types';
 import { updateSettings, startGame, kickPlayer } from '../gameActions';
-import { clampSettings } from '../gameLogic';
+import { clampSettings, guessCardBudget } from '../gameLogic';
 import { MAX_PLAYERS } from '../roomUtils';
 import { playerColor } from '../playerColors';
 import RoomShareButtons from '../components/RoomShareButtons';
@@ -20,6 +20,7 @@ export default function Lobby({ room, playerId }: Props) {
   const [saving, setSaving] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
   const settingsKey = JSON.stringify(room.settings);
 
   // Keep in sync with Firestore (other tab, or after becoming host)
@@ -80,7 +81,8 @@ export default function Lobby({ room, playerId }: Props) {
   async function handleStart() {
     if (starting) return;
     setStarting(true);
-    try { await startGame(room); } finally { setStarting(false); }
+    setStartFailed(false);
+    try { await startGame(room); } catch { setStartFailed(true); } finally { setStarting(false); }
   }
 
   return (
@@ -209,10 +211,7 @@ export default function Lobby({ room, playerId }: Props) {
           <div className="divider" />
 
           {(() => {
-            const deckSize = settings.deckType === 'skat' ? 32 : 52;
-            const available = deckSize * settings.guessDeckCount;
-            const pyramidCards = settings.pyramidRows * (settings.pyramidRows + 1) / 2;
-            const needed = settings.cardsPerRound * room.playerOrder.length + pyramidCards;
+            const { available, needed } = guessCardBudget(settings, room.playerOrder.length);
             const tooFewCards = needed > available;
             return (
               <>
@@ -228,6 +227,9 @@ export default function Lobby({ room, playerId }: Props) {
                 >
                   <Play size={16} strokeWidth={2} /> Spiel starten
                 </button>
+                {startFailed && (
+                  <div role="alert" className="feedback wrong">Start fehlgeschlagen. Prüfe deine Verbindung und versuch es nochmal.</div>
+                )}
                 {room.playerOrder.length < 2 && (
                   <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.6 }}>
                     2+ Spieler nötig (max. {MAX_PLAYERS})

@@ -427,6 +427,16 @@ button.card-pick:hover:not(:disabled) { box-shadow: none; }
 .pyramid-row  { display: flex; gap: 8px; justify-content: center; }
 .pyramid-cell { width: 52px; height: 72px; display: flex; justify-content: center; align-items: center; border-radius: 10px; }
 
+.pyramid-grid.compact .pyramid-cell { width: 40px; height: 55px; }
+
+/* ── Failed action toast (above the bottom bar) ─────────── */
+.action-error {
+  position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%);
+  z-index: 150; width: calc(100% - 24px); max-width: 480px;
+  background: #DC2626; color: #fff; border-radius: 16px; padding: 12px 16px;
+  text-align: center; font-size: 14px; font-weight: 600; box-shadow: var(--shadow);
+}
+
 /* ── Room code ──────────────────────────────────────────── */
 .room-code {
   font-size: 34px;
