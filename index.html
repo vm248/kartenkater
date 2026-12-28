@@ -23,7 +23,13 @@
       } catch (e) { /* storage blocked */ }
     })();
   </script>
-  <div id="root"></div>
+  <!-- Shown until the app has loaded (React replaces it), so slow connections don't see a blank page -->
+  <div id="root">
+    <div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">
+      <div class="loading-spinner"></div>
+      <p style="margin:0;font-weight:700;font-size:20px">Kartenkater</p>
+    </div>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
