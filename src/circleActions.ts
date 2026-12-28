@@ -9,7 +9,6 @@ import {
   createCircleDeck, generateCardAngles,
   checkGap, getCardEffect, getSipsForCard, isRedSuit,
 } from './circleLogic';
-import { getPlayerId } from './gameActions';
 import { createRoomDoc, updateRoomTx, roomExpiry, joinRoomTx, indexAfterRemoval } from './roomUtils';
 
 const COL = 'circle';
@@ -268,5 +267,3 @@ export async function restartCircleGame(room: CircleRoom): Promise<void> {
     };
   });
 }
-
-export { getPlayerId };

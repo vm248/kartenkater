@@ -16,15 +16,14 @@ import { claimHost } from './roomUtils';
 import { showNotice, useAction } from './useAction';
 import { addLeave, flushLeaves, type PendingLeave } from './leaveQueue';
 import { useFlip } from './useFlip';
+import { useWakeLock } from './useWakeLock';
 import { onUpdateReady } from './registerSW';
 import GameSelection from './pages/GameSelection';
-import Home from './pages/Home';
+import Home, { type GameId } from './pages/Home';
 import Lobby from './pages/Lobby';
 import Game from './pages/Game';
-import QuadratHome from './pages/QuadratHome';
 import QuadratLobby from './pages/QuadratLobby';
 import QuadratGame from './pages/QuadratGame';
-import CircleHome from './pages/CircleHome';
 import CircleLobby from './pages/CircleLobby';
 import CircleGame from './pages/CircleGame';
 
@@ -93,7 +92,7 @@ function performLeave({ col, roomId, local }: PendingLeave): Promise<unknown> {
 }
 
 export default function App() {
-  const [selectedGame, setSelectedGame] = useState<string | null>(null);
+  const [selectedGame, setSelectedGame] = useState<GameId | null>(null);
 
   const [roomId, setRoomId] = useState<string | null>(
     () => storedRoom('busfahren_room')
@@ -447,6 +446,7 @@ export default function App() {
     (activeCircle  && activeCircle.playerOrder.length  < 2);
 
   const currentRoom = room ?? quadratRoom ?? circleRoom;
+  useWakeLock(!!currentRoom, currentRoom);
 
   async function removePlayer(id: string) {
     if (room) await kickPlayer(room, id);
@@ -1006,14 +1006,9 @@ export default function App() {
       <ErrorBoundary key={inRoom || selectedGame || 'menu'}>
         <>
           {!inRoom && !selectedGame && <GameSelection onSelect={setSelectedGame} />}
-          {!inRoom && selectedGame === 'busfahren' && (
-            <Home onJoined={handleJoined} onBack={() => setSelectedGame(null)} />
-          )}
-          {!inRoom && selectedGame === 'quadrat' && (
-            <QuadratHome onJoined={(id, ids) => handleQuadratJoined(id, ids)} onBack={() => setSelectedGame(null)} />
-          )}
-          {!inRoom && selectedGame === 'circle' && (
-            <CircleHome onJoined={(id, ids) => handleCircleJoined(id, ids)} onBack={() => setSelectedGame(null)} />
+          {!inRoom && selectedGame && (
+            <Home game={selectedGame} onBack={() => setSelectedGame(null)}
+              onJoined={{ busfahren: handleJoined, quadrat: handleQuadratJoined, circle: handleCircleJoined }[selectedGame]} />
           )}
           {showLobby        && <Lobby        room={room}        playerId={isLocalMode ? localPlayerIds[0] : playerId} />}
           {showGame         && <Game         room={room}        playerId={effectivePlayerId} isLocalMode={isLocalMode} onLocalTurnDone={isLocalMode ? () => setPhase1HandoffReady(true) : undefined} />}
