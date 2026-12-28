@@ -92,6 +92,10 @@ lobby → playing → finished → (lobby)
 lobby → playing → distributing → finished → (lobby)
 ```
 
+- Antwortknöpfe immer von niedrig nach hoch: Tiefer · Gleich · Höher bzw. Innerhalb · Auf der Grenze · Außerhalb (`.choices.three` = immer eine Reihe, gilt auch für Busfahren)
+- **Querformat** (Handy): Spielfeld links in voller Höhe, alles andere rechts; reine CSS-Lösung über `.fenster-play` / `.fenster-board` in `index.css`
+- **Spielfeld drehen**: Knopf dreht das Brett um 180° (nur lokal auf dem Gerät, nicht in Firestore)
+
 ### Lokal-Modus
 
 Alle Spiele unterstützen einen Lokal-Modus (Gerät wird herumgegeben). `App.tsx` verwaltet `localPlayerIds` + `localActiveId`, persistiert in `localStorage.kartenkater_local` (überlebt Reload / iOS-Tab-Eviction). Lokale Räume haben `isLocal: true` (kein Raumcode/Teilen, kein Beitritt von außen, beim Verlassen wird der Raum gelöscht). Spieler 1 = Geräte-ID ist Pflicht. Bei Zugwechsel erscheint ein Handoff-Screen ("Jetzt dran: [Name]") – auch fürs Stechen (jeder Kandidat) und für den Busfahrer in Phase 3. Im Lokal-Modus gelten alle als Host (`isLocalMode` prop an Game/QuadratGame/CircleGame). Im Circle-Lokal-Modus: `canUseDaumen = !!room.daumenKingId && room.daumenKingUses > 0` (kein Spieler-Check nötig).

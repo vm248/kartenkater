@@ -619,7 +619,7 @@ export default function App() {
       )}
 
       {/* Top bar – permanent, rounded card style */}
-      <div style={{
+      <div className="app-top-bar" style={{
         position: 'fixed', top: 10, left: '50%', transform: 'translateX(-50%)',
         zIndex: 100, width: 'calc(100% - 24px)', maxWidth: 480,
         background: 'var(--card)', border: '1.5px solid var(--border)',
@@ -1070,7 +1070,7 @@ export default function App() {
       )}
 
       {/* Bottom bar */}
-      <div style={{
+      <div className="app-bottom-bar" style={{
         position: 'fixed', bottom: 10, left: '50%', transform: 'translateX(-50%)',
         zIndex: 100, width: 'calc(100% - 24px)', maxWidth: 480,
         background: 'var(--card)', border: '1.5px solid var(--border)',

@@ -34,14 +34,15 @@ interface Props {
 
 const STEP_NAMES = [
   'Frage 1: Rot oder Schwarz?',
-  'Frage 2: Höher oder Tiefer?',
+  'Frage 2: Tiefer oder Höher?',
   'Frage 3: Innerhalb oder Außerhalb?',
   'Frage 4: Hast du die Farbe schon?',
 ];
 
 const STEP_OPTIONS = [
   ['Rot', 'Schwarz'],
-  ['Höher', GUESS_EQUAL, 'Tiefer'],
+  // Low to high from left to right, like on a number line
+  ['Tiefer', GUESS_EQUAL, 'Höher'],
   ['Innerhalb', GUESS_BORDER, 'Außerhalb'],
   ['Habe ich schon', 'Habe ich noch nicht'],
 ];
@@ -49,7 +50,7 @@ const STEP_OPTIONS = [
 /** Explains the current question with the player's own reference cards. */
 function questionText(step: number, hand: Card[]): string {
   if (step === 0) return 'Ist deine nächste Karte rot oder schwarz?';
-  if (step === 1 && hand[0]) return `Ist deine nächste Karte höher, tiefer oder gleich wie ${cardLabel(hand[0])}?`;
+  if (step === 1 && hand[0]) return `Ist deine nächste Karte tiefer, höher oder gleich wie ${cardLabel(hand[0])}?`;
   if (step === 2 && hand[1]) {
     const [a, b] = [hand[0], hand[1]].sort((x, y) => valueToNum(x.value) - valueToNum(y.value));
     return `Liegt deine nächste Karte zwischen ${cardLabel(a)} und ${cardLabel(b)}, außerhalb oder genau auf einer der beiden?`;
@@ -112,7 +113,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
               </div>
             )}
             <p className="turn-banner-hint">Tippe deinen Tipp – dann wird deine Karte automatisch gezogen.</p>
-            <div className="choices">
+            <div className={options.length === 3 ? 'choices three' : 'choices'}>
               {options.map(opt => (
                 <button
                   key={opt}
@@ -510,7 +511,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
         {!room.awaitingContinue && room.busIndex < 5 && !deckEmpty && (
           <div className="card-display">
             {isHL && prev
-              ? `Karte ${room.busIndex + 1}: Höher, tiefer oder gleich wie ${cardLabel(prev)}?`
+              ? `Karte ${room.busIndex + 1}: Tiefer, höher oder gleich wie ${cardLabel(prev)}?`
               : `Karte ${room.busIndex + 1}: Rot oder Schwarz?`}
           </div>
         )}
@@ -547,8 +548,8 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
               </button>
             </>
           ) : room.busIndex < 5 ? (
-            <div className="choices">
-              {(isHL ? ['Höher', GUESS_EQUAL, 'Tiefer'] : ['Rot', 'Schwarz']).map(opt => (
+            <div className={isHL ? 'choices three' : 'choices'}>
+              {(isHL ? ['Tiefer', GUESS_EQUAL, 'Höher'] : ['Rot', 'Schwarz']).map(opt => (
                 <button
                   key={opt}
                   disabled={busy || hlImpossible.includes(opt)}
