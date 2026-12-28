@@ -91,7 +91,7 @@ export function comparisonPositions(cellIndex: number): number[] {
 
 export function getQuadratGuessOptions(cell: QCell): string[] {
   if (cell.type === 'M') return ['Innerhalb', GUESS_BORDER, 'Außerhalb'];
-  return ['Höher', GUESS_EQUAL, 'Tiefer'];
+  return ['Tiefer', GUESS_EQUAL, 'Höher'];
 }
 
 /** Options that can never be right for this cell (e.g. "Höher" than an Ass). */

@@ -3,6 +3,7 @@ import { Grid3x3, LogOut, Play, X, ChevronDown, ChevronUp } from 'lucide-react';
 import type { QuadratRoom } from '../quadratTypes';
 import { startQuadratGame, kickQuadratPlayer } from '../quadratActions';
 import { MAX_PLAYERS } from '../roomUtils';
+import { useAction } from '../useAction';
 import { playerColor } from '../playerColors';
 import RoomShareButtons from '../components/RoomShareButtons';
 
@@ -12,10 +13,10 @@ interface Props {
 }
 
 export default function QuadratLobby({ room, playerId }: Props) {
-  const isHost = room.hostId === playerId;
+  const isHost = !!room.isLocal || room.hostId === playerId;
   const [leaveMsg, setLeaveMsg] = useState('');
   const [showRules, setShowRules] = useState(false);
-  const [starting, setStarting] = useState(false);
+  const { busy, run } = useAction();
   const prevOrderRef = useRef<string[]>(room.playerOrder);
   const prevPlayersRef = useRef(room.players);
 
@@ -65,7 +66,8 @@ export default function QuadratLobby({ room, playerId }: Props) {
                 <button
                   className="danger"
                   style={{ width: 'auto', padding: '8px 14px', fontSize: 13, margin: 0 }}
-                  onClick={() => kickQuadratPlayer(room, id)}
+                  disabled={busy}
+                  onClick={() => run(() => kickQuadratPlayer(room, id))}
                   aria-label={`${room.players[id]?.name} entfernen`}
                   title="Entfernen"
                 >
@@ -140,7 +142,7 @@ export default function QuadratLobby({ room, playerId }: Props) {
 
       {isHost && (
         <>
-          <button onClick={() => { if (!starting) { setStarting(true); startQuadratGame(room).finally(() => setStarting(false)); } }} disabled={room.playerOrder.length < 2 || starting}>
+          <button onClick={() => run(() => startQuadratGame(room))} disabled={room.playerOrder.length < 2 || busy}>
             <Play size={16} strokeWidth={2} /> Spiel starten
           </button>
           {room.playerOrder.length < 2 && (

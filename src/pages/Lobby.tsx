@@ -4,6 +4,7 @@ import type { GameRoom, GameSettings } from '../types';
 import { updateSettings, startGame, kickPlayer } from '../gameActions';
 import { clampSettings, guessCardBudget } from '../gameLogic';
 import { MAX_PLAYERS } from '../roomUtils';
+import { reportFailure, useAction } from '../useAction';
 import { playerColor } from '../playerColors';
 import RoomShareButtons from '../components/RoomShareButtons';
 
@@ -13,14 +14,13 @@ interface Props {
 }
 
 export default function Lobby({ room, playerId }: Props) {
-  const isHost = room.hostId === playerId;
+  const isHost = !!room.isLocal || room.hostId === playerId;
   const [settings, setSettings] = useState<GameSettings>(room.settings);
   // Number inputs keep the raw text while typing; the clamped value is saved
   const [draft, setDraft] = useState<Partial<Record<keyof GameSettings, string>>>({});
   const [saving, setSaving] = useState(false);
   const [showRules, setShowRules] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const [startFailed, setStartFailed] = useState(false);
+  const { busy, run } = useAction();
   const settingsKey = JSON.stringify(room.settings);
 
   // Keep in sync with Firestore (other tab, or after becoming host)
@@ -48,7 +48,13 @@ export default function Lobby({ room, playerId }: Props) {
     const next = clampSettings({ ...settings, ...partial });
     setSettings(next);
     setSaving(true);
-    try { await updateSettings(room.id, next); } finally { setSaving(false); }
+    try {
+      await updateSettings(room.id, next);
+    } catch (err) {
+      reportFailure(err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function numberInput(key: 'cardsPerRound' | 'guessDeckCount' | 'pyramidRows' | 'busDeckCount', label: string, min: number, max: number) {
@@ -76,13 +82,6 @@ export default function Lobby({ room, playerId }: Props) {
         />
       </div>
     );
-  }
-
-  async function handleStart() {
-    if (starting) return;
-    setStarting(true);
-    setStartFailed(false);
-    try { await startGame(room); } catch { setStartFailed(true); } finally { setStarting(false); }
   }
 
   return (
@@ -119,7 +118,8 @@ export default function Lobby({ room, playerId }: Props) {
                 <button
                   className="danger"
                   style={{ width: 'auto', padding: '8px 14px', fontSize: 13, margin: 0 }}
-                  onClick={() => kickPlayer(room, id)}
+                  disabled={busy}
+                  onClick={() => run(() => kickPlayer(room, id))}
                   aria-label={`${room.players[id]?.name} entfernen`}
                   title="Entfernen"
                 >
@@ -222,14 +222,11 @@ export default function Lobby({ room, playerId }: Props) {
                   </div>
                 )}
                 <button
-                  onClick={handleStart}
-                  disabled={room.playerOrder.length < 2 || tooFewCards || starting}
+                  onClick={() => run(() => startGame(room, settings))}
+                  disabled={room.playerOrder.length < 2 || tooFewCards || busy}
                 >
                   <Play size={16} strokeWidth={2} /> Spiel starten
                 </button>
-                {startFailed && (
-                  <div role="alert" className="feedback wrong">Start fehlgeschlagen. Prüfe deine Verbindung und versuch es nochmal.</div>
-                )}
                 {room.playerOrder.length < 2 && (
                   <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.6 }}>
                     2+ Spieler nötig (max. {MAX_PLAYERS})

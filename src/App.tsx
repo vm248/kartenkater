@@ -4,12 +4,18 @@ import { db } from './firebase';
 import type { GameRoom } from './types';
 import type { QuadratRoom } from './quadratTypes';
 import type { CircleRoom } from './circleTypes';
-import { getPlayerId, leaveRoom, joinRoom, deleteLocalRoom } from './gameActions';
-import { leaveQuadratRoom, joinQuadratRoom, deleteLocalQuadratRoom } from './quadratActions';
-import { leaveCircleRoom, joinCircleRoom, deleteLocalCircleRoom } from './circleActions';
-import { Sun, Moon, Home as HomeIcon, WifiOff, Copy, Check, Info, X, AlertTriangle, Send, Bell, BellOff, RefreshCw } from 'lucide-react';
+import { getPlayerId, leaveRoom, joinRoom, deleteLocalRoom, kickPlayer, restartGame } from './gameActions';
+import { leaveQuadratRoom, joinQuadratRoom, deleteLocalQuadratRoom, kickQuadratPlayer, restartQuadratGame } from './quadratActions';
+import { leaveCircleRoom, joinCircleRoom, deleteLocalCircleRoom, kickCirclePlayer, restartCircleGame } from './circleActions';
+import { Sun, Moon, Home as HomeIcon, WifiOff, Check, Info, X, AlertTriangle, Send, Bell, BellOff, RefreshCw, RotateCcw, Users } from 'lucide-react';
 import { submitErrorReport } from './errorActions';
 import ErrorBoundary from './components/ErrorBoundary';
+import NoticeToast from './components/NoticeToast';
+import PlayersDialog from './components/PlayersDialog';
+import { claimHost } from './roomUtils';
+import { showNotice, useAction } from './useAction';
+import { addLeave, flushLeaves, type PendingLeave } from './leaveQueue';
+import { onUpdateReady } from './registerSW';
 import GameSelection from './pages/GameSelection';
 import Home from './pages/Home';
 import Lobby from './pages/Lobby';
@@ -76,6 +82,15 @@ function notifyTurn() {
   }
 }
 
+/** Leaves a room on the server. In local mode the whole table leaves together → the room is removed. */
+function performLeave({ col, roomId, local }: PendingLeave): Promise<unknown> {
+  const pid = getPlayerId();
+  const [leave, remove] = col === 'rooms' ? [leaveRoom, deleteLocalRoom]
+    : col === 'quadrat' ? [leaveQuadratRoom, deleteLocalQuadratRoom]
+    : [leaveCircleRoom, deleteLocalCircleRoom];
+  return local ? remove(roomId).catch(() => leave({ id: roomId }, pid)) : leave({ id: roomId }, pid);
+}
+
 export default function App() {
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
 
@@ -104,6 +119,8 @@ export default function App() {
   const [fromCache, setFromCache] = useState(false);
   const [showSyncBanner, setShowSyncBanner] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [showPlayers, setShowPlayers] = useState(false);
+  const { busy: roomBusy, run: runRoomAction } = useAction();
 
   const [dark, setDark] = useState(
     () => localStorage.getItem('busfahren_dark') === '1'
@@ -117,7 +134,6 @@ export default function App() {
   const [showThemePicker, setShowThemePicker] = useState(false);
   const themePickerRef = useRef<HTMLDivElement>(null);
 
-  const [popupCopied, setPopupCopied] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
   const [showInfo, setShowInfo] = useState(false);
   const [phase1HandoffReady, setPhase1HandoffReady] = useState(false);
@@ -154,6 +170,18 @@ export default function App() {
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, []);
+
+  // Finish leaving rooms that couldn't be reached at the time
+  useEffect(() => {
+    if (isDev) return;
+    const retry = () => flushLeaves(performLeave);
+    retry();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, []);
+
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => onUpdateReady(() => setUpdateReady(true)), []);
 
   // Reconnect detection
   useEffect(() => {
@@ -255,10 +283,11 @@ export default function App() {
       if (snap.exists()) {
         const data = snap.data() as GameRoom;
         // Only trust server data for "you're no longer in this room"
-        if (!cached && !isMember(data.playerOrder)) { handleLeave(); return; }
+        if (!cached && !isMember(data.playerOrder)) { handleLeave(); showNotice('Du bist nicht mehr in diesem Raum.'); return; }
         setRoom(data);
       } else if (!cached) {
         handleLeave();
+        showNotice('Diesen Raum gibt es nicht mehr.');
       }
     }, err => {
       // Listener died (e.g. network / quota) → show it and subscribe again
@@ -279,10 +308,11 @@ export default function App() {
       if (snap.exists()) {
         const data = snap.data() as QuadratRoom;
         // Only trust server data for "you're no longer in this room"
-        if (!cached && !isMember(data.playerOrder)) { handleLeave(); return; }
+        if (!cached && !isMember(data.playerOrder)) { handleLeave(); showNotice('Du bist nicht mehr in diesem Raum.'); return; }
         setQuadratRoom(data);
       } else if (!cached) {
         handleLeave();
+        showNotice('Diesen Raum gibt es nicht mehr.');
       }
     }, err => {
       // Listener died (e.g. network / quota) → show it and subscribe again
@@ -303,10 +333,11 @@ export default function App() {
       if (snap.exists()) {
         const data = snap.data() as CircleRoom;
         // Only trust server data for "you're no longer in this room"
-        if (!cached && !isMember(data.playerOrder)) { handleLeave(); return; }
+        if (!cached && !isMember(data.playerOrder)) { handleLeave(); showNotice('Du bist nicht mehr in diesem Raum.'); return; }
         setCircleRoom(data);
       } else if (!cached) {
         handleLeave();
+        showNotice('Diesen Raum gibt es nicht mehr.');
       }
     }, err => {
       // Listener died (e.g. network / quota) → show it and subscribe again
@@ -337,61 +368,42 @@ export default function App() {
     } catch { /* not supported */ }
   }
 
-  function handleJoined(id: string, localIds?: string[]) {
+  /** Resets everything that belongs to the previous room before a new one is shown. */
+  function prepareRoom(localIds?: string[]) {
     clearAllRooms();
-    if (localIds && localIds.length > 1) {
-      setLocalPlayerIds(localIds);
-      setLocalActiveId(localIds[0]);
-    } else {
-      requestNotificationPermission();
-    }
-    setRoomId(id);
+    setPhase1HandoffReady(false);
+    setConfirmLeave(false);
+    setShowPlayers(false);
+    const local = !!localIds && localIds.length > 1;
+    setLocalPlayerIds(local ? localIds : []);
+    setLocalActiveId(local ? localIds[0] : playerId);
+    if (!local) requestNotificationPermission();
   }
-  function handleQuadratJoined(id: string, localIds?: string[]) {
-    clearAllRooms();
-    if (localIds && localIds.length > 1) {
-      setLocalPlayerIds(localIds);
-      setLocalActiveId(localIds[0]);
-    } else {
-      requestNotificationPermission();
-    }
-    setQuadratRoomId(id);
-  }
-  function handleCircleJoined(id: string, localIds?: string[]) {
-    clearAllRooms();
-    if (localIds && localIds.length > 1) {
-      setLocalPlayerIds(localIds);
-      setLocalActiveId(localIds[0]);
-    } else {
-      requestNotificationPermission();
-    }
-    setCircleRoomId(id);
-  }
+  function handleJoined(id: string, localIds?: string[]) { prepareRoom(localIds); setRoomId(id); }
+  function handleQuadratJoined(id: string, localIds?: string[]) { prepareRoom(localIds); setQuadratRoomId(id); }
+  function handleCircleJoined(id: string, localIds?: string[]) { prepareRoom(localIds); setCircleRoomId(id); }
   function handleLeave() {
     clearAllRooms();
     setLocalPlayerIds([]);
     setLocalActiveId(playerId);
     setPhase1HandoffReady(false);
     setConfirmLeave(false);
+    setShowPlayers(false);
     setFromCache(false);
     setSelectedGame(null);
   }
-  function handleUserLeave() {
+  /** Server side of leaving. Queued, so it also happens if the connection is gone right now. */
+  function leaveCurrentRoom() {
     const local = localPlayerIds.length > 1;
-    const r = room, q = quadratRoom, c = circleRoom;
+    if (roomId) addLeave('rooms', roomId, local);
+    if (quadratRoomId) addLeave('quadrat', quadratRoomId, local);
+    if (circleRoomId) addLeave('circle', circleRoomId, local);
+    flushLeaves(performLeave);
+  }
+  function handleUserLeave() {
+    leaveCurrentRoom();
     // Leave the UI immediately; the server write must not block (offline / errors)
     handleLeave();
-    const ignore = () => {};
-    if (local) {
-      // The whole table leaves together → remove the room (fall back to leaving)
-      if (r) deleteLocalRoom(r.id).catch(() => leaveRoom(r, playerId).catch(ignore));
-      if (q) deleteLocalQuadratRoom(q.id).catch(() => leaveQuadratRoom(q, playerId).catch(ignore));
-      if (c) deleteLocalCircleRoom(c.id).catch(() => leaveCircleRoom(c, playerId).catch(ignore));
-      return;
-    }
-    if (r) leaveRoom(r, playerId).catch(ignore);
-    if (q) leaveQuadratRoom(q, playerId).catch(ignore);
-    if (c) leaveCircleRoom(c, playerId).catch(ignore);
   }
   function handleHomeClick() {
     const running = (room && room.status !== 'lobby' && room.status !== 'finished')
@@ -403,6 +415,18 @@ export default function App() {
   }
 
   const inRoom = roomId || quadratRoomId || circleRoomId;
+  const currentGame = roomId ? 'busfahren' : quadratRoomId ? 'quadrat' : circleRoomId ? 'circle' : null;
+  const alreadyInInvitedRoom = !!joinPrompt && joinPrompt.code === inRoom && joinPrompt.game === currentGame;
+  useEffect(() => {
+    if (alreadyInInvitedRoom) setJoinPrompt(null);
+  }, [alreadyInInvitedRoom]);
+
+  // A new version is active: load it, but only where a reload interrupts nobody
+  const idleInMenu = !inRoom && !selectedGame && !joinPrompt && !showErrorReport && !showInfo && !showWelcome;
+  useEffect(() => {
+    if (updateReady && idleInMenu) window.location.reload();
+  }, [updateReady, idleInMenu]);
+
   const isLoadingRoom = (!!roomId && !room) || (!!quadratRoomId && !quadratRoom) || (!!circleRoomId && !circleRoom);
   const showLobby        = room        && room.status === 'lobby';
   const showGame         = room        && room.status !== 'lobby';
@@ -420,7 +444,24 @@ export default function App() {
     (activeRoom    && activeRoom.playerOrder.length    < 2 && activeRoom.status !== 'phase3') ||
     (activeQuadrat && activeQuadrat.playerOrder.length < 2) ||
     (activeCircle  && activeCircle.playerOrder.length  < 2);
-  const popupCode = activeRoom?.id ?? activeQuadrat?.id ?? activeCircle?.id ?? '';
+
+  const currentRoom = room ?? quadratRoom ?? circleRoom;
+
+  async function removePlayer(id: string) {
+    if (room) await kickPlayer(room, id);
+    else if (quadratRoom) await kickQuadratPlayer(quadratRoom, id);
+    else if (circleRoom) await kickCirclePlayer(circleRoom, id);
+  }
+  async function takeOverHost() {
+    if (!currentRoom) return;
+    const col = room ? 'rooms' : quadratRoom ? 'quadrat' : 'circle';
+    await claimHost(col, currentRoom.id, playerId, currentRoom.hostId);
+  }
+  async function backToLobby() {
+    if (room) await restartGame(room);
+    else if (quadratRoom) await restartQuadratGame(quadratRoom);
+    else if (circleRoom) await restartCircleGame(circleRoom);
+  }
 
   function openErrorReport() {
     setShowErrorReport(true);
@@ -455,13 +496,13 @@ export default function App() {
       let result: { ok: boolean; error?: string };
       if (joinPrompt.game === 'busfahren') {
         result = await joinRoom(joinPrompt.code, playerId, name);
-        if (result.ok) { setJoinPrompt(null); handleJoined(joinPrompt.code); return; }
+        if (result.ok) { leaveCurrentRoom(); setJoinPrompt(null); handleJoined(joinPrompt.code); return; }
       } else if (joinPrompt.game === 'quadrat') {
         result = await joinQuadratRoom(joinPrompt.code, playerId, name);
-        if (result.ok) { setJoinPrompt(null); handleQuadratJoined(joinPrompt.code); return; }
+        if (result.ok) { leaveCurrentRoom(); setJoinPrompt(null); handleQuadratJoined(joinPrompt.code); return; }
       } else {
         result = await joinCircleRoom(joinPrompt.code, playerId, name);
-        if (result.ok) { setJoinPrompt(null); handleCircleJoined(joinPrompt.code); return; }
+        if (result.ok) { leaveCurrentRoom(); setJoinPrompt(null); handleCircleJoined(joinPrompt.code); return; }
       }
       setJoinPromptError(result.error ?? 'Beitreten fehlgeschlagen.');
     } catch {
@@ -469,13 +510,6 @@ export default function App() {
     } finally {
       setJoinPromptLoading(false);
     }
-  }
-
-  function handlePopupCopy() {
-    navigator.clipboard?.writeText(popupCode).then(() => {
-      setPopupCopied(true);
-      setTimeout(() => setPopupCopied(false), 2000);
-    }).catch(() => { /* clipboard blocked – code is visible anyway */ });
   }
 
   const isLocalMode = localPlayerIds.length > 1;
@@ -535,13 +569,14 @@ export default function App() {
       if (e.key !== 'Escape') return;
       if (showErrorReport && !errorSubmitting) setShowErrorReport(false);
       else if (confirmLeave) setConfirmLeave(false);
+      else if (showPlayers) setShowPlayers(false);
       else if (showInfo) setShowInfo(false);
       else if (joinPrompt && !joinPromptLoading) setJoinPrompt(null);
       else if (showThemePicker) setShowThemePicker(false);
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [showErrorReport, errorSubmitting, confirmLeave, showInfo, joinPrompt, joinPromptLoading, showThemePicker]);
+  }, [showErrorReport, errorSubmitting, confirmLeave, showPlayers, showInfo, joinPrompt, joinPromptLoading, showThemePicker]);
 
   if (isDev) {
     return (
@@ -555,6 +590,8 @@ export default function App() {
 
   return (
     <>
+      <NoticeToast />
+
       {/* Offline banner */}
       {offline && (
         <div style={{
@@ -582,7 +619,7 @@ export default function App() {
       )}
 
       {/* Top bar – permanent, rounded card style */}
-      <div style={{
+      <div className="app-top-bar" style={{
         position: 'fixed', top: 10, left: '50%', transform: 'translateX(-50%)',
         zIndex: 100, width: 'calc(100% - 24px)', maxWidth: 480,
         background: 'var(--card)', border: '1.5px solid var(--border)',
@@ -683,6 +720,20 @@ export default function App() {
         </div>
       )}
 
+      {showPlayers && currentRoom && !tooFewPlayers && (
+        <PlayersDialog
+          players={currentRoom.players}
+          playerOrder={currentRoom.playerOrder}
+          hostId={currentRoom.hostId}
+          ownId={isLocalMode ? localPlayerIds[0] : playerId}
+          canRemove={isLocalMode || currentRoom.hostId === playerId}
+          isLocal={isLocalMode}
+          onRemove={removePlayer}
+          onClaimHost={takeOverHost}
+          onClose={() => setShowPlayers(false)}
+        />
+      )}
+
       {/* Too few players popup */}
       {tooFewPlayers && (
         <div style={{
@@ -694,22 +745,15 @@ export default function App() {
             textAlign: 'center', maxWidth: 320, width: '90%', boxShadow: 'var(--shadow)',
           }}>
             <p style={{ fontSize: 19, fontWeight: 800, margin: '0 0 6px', letterSpacing: '-0.02em' }}>Zu wenige Spieler</p>
-            {(activeQuadrat || activeCircle) ? (
-              <>
-                <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px' }}>
-                  Teile den Code und warte, bis jemand beitritt.
-                </p>
-                <div className="room-code" style={{ margin: '0 0 10px' }}>{popupCode}</div>
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-                  <button className="copy-btn" onClick={handlePopupCopy}>
-                    {popupCopied ? <><Check size={13} strokeWidth={2.5} /> Kopiert!</> : <><Copy size={13} /> Code kopieren</>}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px' }}>
-                Busfahren kann ohne 2 Spieler nicht fortgesetzt werden.
-              </p>
+            <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px', lineHeight: 1.5 }}>
+              {isLocalMode
+                ? 'Die Runde kann nicht fortgesetzt werden.'
+                : 'Die Runde kann nicht fortgesetzt werden. In der Lobby können wieder Mitspieler beitreten.'}
+            </p>
+            {!isLocalMode && (
+              <button disabled={roomBusy} onClick={() => runRoomAction(backToLobby)}>
+                <RotateCcw size={15} /> Zurück zur Lobby
+              </button>
             )}
             <button
               onClick={() => handleUserLeave()}
@@ -806,7 +850,7 @@ export default function App() {
         }}>
           <div className="loading-spinner" />
           <p style={{ fontWeight: 600, fontSize: 16, margin: 0 }}>Raum wird geladen…</p>
-          <button className="secondary" style={{ maxWidth: 220 }} onClick={handleLeave}>Abbrechen</button>
+          <button className="secondary" style={{ maxWidth: 220 }} onClick={handleUserLeave}>Abbrechen</button>
         </div>
       )}
 
@@ -949,7 +993,8 @@ export default function App() {
         </div>
       )}
 
-      <ErrorBoundary>
+      {/* The key clears an error screen when leaving the game that crashed */}
+      <ErrorBoundary key={inRoom || selectedGame || 'menu'}>
         <>
           {!inRoom && !selectedGame && <GameSelection onSelect={setSelectedGame} />}
           {!inRoom && selectedGame === 'busfahren' && (
@@ -971,7 +1016,7 @@ export default function App() {
       </ErrorBoundary>
 
       {/* Quick-join popup (from share link / QR code) */}
-      {joinPrompt && !inRoom && (
+      {joinPrompt && !alreadyInInvitedRoom && (
         <div
           style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
@@ -1012,6 +1057,11 @@ export default function App() {
             {joinPromptError && (
               <p style={{ color: '#e53e3e', fontSize: 13, margin: '0 0 12px', fontWeight: 600 }}>{joinPromptError}</p>
             )}
+            {inRoom && (
+              <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 0 12px', lineHeight: 1.5 }}>
+                Du verlässt dafür deinen aktuellen Raum {isLocalMode ? '(lokales Spiel)' : inRoom}.
+              </p>
+            )}
             <button onClick={handleQuickJoin} disabled={!joinPromptName.trim() || joinPromptLoading}>
               {joinPromptLoading ? 'Verbinde…' : 'Beitreten'}
             </button>
@@ -1020,7 +1070,7 @@ export default function App() {
       )}
 
       {/* Bottom bar */}
-      <div style={{
+      <div className="app-bottom-bar" style={{
         position: 'fixed', bottom: 10, left: '50%', transform: 'translateX(-50%)',
         zIndex: 100, width: 'calc(100% - 24px)', maxWidth: 480,
         background: 'var(--card)', border: '1.5px solid var(--border)',
@@ -1028,6 +1078,21 @@ export default function App() {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         height: 52,
       }}>
+        {currentRoom && (
+          <button
+            onClick={() => setShowPlayers(true)}
+            className="icon-btn-ghost"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              background: 'transparent', border: 'none', cursor: 'pointer',
+              color: 'var(--text-muted)', fontSize: 13, fontWeight: 600,
+              padding: '0 20px', height: '100%', borderRadius: 20, flex: 1, margin: 0,
+            }}
+          >
+            <Users size={15} strokeWidth={2} />
+            Spieler
+          </button>
+        )}
         <button
           onClick={openErrorReport}
           className="icon-btn-ghost"
@@ -1035,7 +1100,7 @@ export default function App() {
             display: 'flex', alignItems: 'center', gap: 8,
             background: 'transparent', border: 'none', cursor: 'pointer',
             color: 'var(--text-muted)', fontSize: 13, fontWeight: 600,
-            padding: '0 20px', height: '100%', borderRadius: 20,
+            padding: '0 20px', height: '100%', borderRadius: 20, flex: 1, margin: 0,
           }}
         >
           <AlertTriangle size={15} strokeWidth={2} />

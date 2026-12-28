@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Bus, ChevronUp, ChevronDown, RotateCcw, Play, Check, Shuffle, Layers, Clock, Hand } from 'lucide-react';
 import type { Card, GameRoom } from '../types';
 import { haptic } from '../haptic';
+import { useAction } from '../useAction';
 import CardComponent from '../components/CardComponent';
 import PyramidGrid from '../components/PyramidGrid';
 import Confetti from '../components/Confetti';
@@ -33,14 +34,15 @@ interface Props {
 
 const STEP_NAMES = [
   'Frage 1: Rot oder Schwarz?',
-  'Frage 2: Höher oder Tiefer?',
+  'Frage 2: Tiefer oder Höher?',
   'Frage 3: Innerhalb oder Außerhalb?',
   'Frage 4: Hast du die Farbe schon?',
 ];
 
 const STEP_OPTIONS = [
   ['Rot', 'Schwarz'],
-  ['Höher', GUESS_EQUAL, 'Tiefer'],
+  // Low to high from left to right, like on a number line
+  ['Tiefer', GUESS_EQUAL, 'Höher'],
   ['Innerhalb', GUESS_BORDER, 'Außerhalb'],
   ['Habe ich schon', 'Habe ich noch nicht'],
 ];
@@ -48,7 +50,7 @@ const STEP_OPTIONS = [
 /** Explains the current question with the player's own reference cards. */
 function questionText(step: number, hand: Card[]): string {
   if (step === 0) return 'Ist deine nächste Karte rot oder schwarz?';
-  if (step === 1 && hand[0]) return `Ist deine nächste Karte höher, tiefer oder gleich wie ${cardLabel(hand[0])}?`;
+  if (step === 1 && hand[0]) return `Ist deine nächste Karte tiefer, höher oder gleich wie ${cardLabel(hand[0])}?`;
   if (step === 2 && hand[1]) {
     const [a, b] = [hand[0], hand[1]].sort((x, y) => valueToNum(x.value) - valueToNum(y.value));
     return `Liegt deine nächste Karte zwischen ${cardLabel(a)} und ${cardLabel(b)}, außerhalb oder genau auf einer der beiden?`;
@@ -63,49 +65,8 @@ function impossibleOptions(step: number, hand: Card[], minValue: number): string
   return [];
 }
 
-interface PhaseProps extends Props {
-  busy: boolean;
-  run: (action: () => Promise<void>) => Promise<void>;
-}
-
-/** Runs the player's actions one at a time and reports failed writes, whatever phase is on screen. */
-export default function Game(props: Props) {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function run(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await action();
-    } catch (err) {
-      console.warn('Game action failed', err);
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!failed) return;
-    const t = setTimeout(() => setFailed(false), 5000);
-    return () => clearTimeout(t);
-  }, [failed]);
-
-  return (
-    <>
-      <GamePhase {...props} busy={busy} run={run} />
-      {failed && (
-        <div role="alert" className="action-error">
-          Das hat nicht geklappt. Prüfe deine Verbindung und versuch es nochmal.
-        </div>
-      )}
-    </>
-  );
-}
-
-function GamePhase({ room, playerId, isLocalMode, onLocalTurnDone, busy, run }: PhaseProps) {
+export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: Props) {
+  const { busy, run } = useAction();
   // In local mode the whole table shares the device, so everyone can trigger host actions
   const isHost = isLocalMode || room.hostId === playerId;
   const { status } = room;
@@ -152,7 +113,7 @@ function GamePhase({ room, playerId, isLocalMode, onLocalTurnDone, busy, run }: 
               </div>
             )}
             <p className="turn-banner-hint">Tippe deinen Tipp – dann wird deine Karte automatisch gezogen.</p>
-            <div className="choices">
+            <div className={options.length === 3 ? 'choices three' : 'choices'}>
               {options.map(opt => (
                 <button
                   key={opt}
@@ -550,7 +511,7 @@ function GamePhase({ room, playerId, isLocalMode, onLocalTurnDone, busy, run }: 
         {!room.awaitingContinue && room.busIndex < 5 && !deckEmpty && (
           <div className="card-display">
             {isHL && prev
-              ? `Karte ${room.busIndex + 1}: Höher, tiefer oder gleich wie ${cardLabel(prev)}?`
+              ? `Karte ${room.busIndex + 1}: Tiefer, höher oder gleich wie ${cardLabel(prev)}?`
               : `Karte ${room.busIndex + 1}: Rot oder Schwarz?`}
           </div>
         )}
@@ -587,8 +548,8 @@ function GamePhase({ room, playerId, isLocalMode, onLocalTurnDone, busy, run }: 
               </button>
             </>
           ) : room.busIndex < 5 ? (
-            <div className="choices">
-              {(isHL ? ['Höher', GUESS_EQUAL, 'Tiefer'] : ['Rot', 'Schwarz']).map(opt => (
+            <div className={isHL ? 'choices three' : 'choices'}>
+              {(isHL ? ['Tiefer', GUESS_EQUAL, 'Höher'] : ['Rot', 'Schwarz']).map(opt => (
                 <button
                   key={opt}
                   disabled={busy || hlImpossible.includes(opt)}

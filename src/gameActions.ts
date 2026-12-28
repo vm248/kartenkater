@@ -1,4 +1,4 @@
-import { doc, updateDoc, deleteDoc, deleteField, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, deleteDoc, deleteField, collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import type { GameRoom, GameSettings, Card, Player } from './types';
 import {
@@ -12,9 +12,8 @@ const COL = 'rooms';
 
 async function cleanupOldRooms(): Promise<void> {
   try {
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
     const [oldSnap, emptySnap] = await Promise.all([
-      getDocs(query(collection(db, COL), where('createdAt', '<', cutoff))),
+      getDocs(query(collection(db, COL), where('expireAt', '<', Timestamp.now()))),
       getDocs(query(collection(db, COL), where('playerOrder', '==', []))),
     ]);
     const refs = new Map([...oldSnap.docs, ...emptySnap.docs].map(d => [d.id, d.ref]));
@@ -77,7 +76,7 @@ function newRoom(code: string, hostId: string, players: Record<string, Player>, 
 }
 
 export async function createRoom(playerId: string, playerName: string): Promise<string> {
-  cleanupOldRooms(); // fire and forget – löscht Räume älter als 24h
+  cleanupOldRooms(); // fire and forget – löscht abgelaufene Räume
   const player: Player = { id: playerId, name: playerName, hand: [], joinedAt: Date.now() };
   return createRoomDoc(COL, code => newRoom(code, playerId, { [playerId]: player }, [playerId], false));
 }
@@ -103,7 +102,9 @@ export async function joinRoom(
 }
 
 export async function updateSettings(roomId: string, settings: GameSettings): Promise<void> {
-  await updateDoc(doc(db, COL, roomId), { settings: clampSettings(settings) });
+  // Only in the lobby: a late write must not change the rules of a game that was already dealt
+  await updateRoomTx<GameRoom>(COL, roomId, cur =>
+    cur.status === 'lobby' ? { settings: clampSettings(settings) } : null);
 }
 
 /** Shared removal logic for leaving and kicking. */
@@ -185,7 +186,7 @@ export async function kickPlayer(room: GameRoom, targetId: string): Promise<void
   await updateRoomTx<GameRoom>(COL, room.id, cur => removalUpdate(cur, targetId));
 }
 
-export async function leaveRoom(room: GameRoom, playerId: string): Promise<void> {
+export async function leaveRoom(room: Pick<GameRoom, 'id'>, playerId: string): Promise<void> {
   await updateRoomTx<GameRoom>(COL, room.id, cur => removalUpdate(cur, playerId));
 }
 
@@ -194,10 +195,11 @@ export async function deleteLocalRoom(roomId: string): Promise<void> {
   await deleteDoc(doc(db, COL, roomId));
 }
 
-export async function startGame(room: GameRoom): Promise<void> {
+/** `chosen` are the settings on the host's screen, which may not have reached the server yet. */
+export async function startGame(room: GameRoom, chosen: GameSettings): Promise<void> {
   await updateRoomTx<GameRoom>(COL, room.id, cur => {
     if (cur.status !== 'lobby' || cur.playerOrder.length < 2) return null;
-    const settings = clampSettings(cur.settings);
+    const settings = clampSettings(chosen);
     // Someone may have joined since the host's screen last checked this
     const { available, needed } = guessCardBudget(settings, cur.playerOrder.length);
     if (needed > available) return null;
@@ -205,6 +207,7 @@ export async function startGame(room: GameRoom): Promise<void> {
     for (const id of cur.playerOrder) players[id] = { ...cur.players[id], hand: [] };
     return {
       status: 'phase1',
+      expireAt: roomExpiry(),
       settings,
       deck: createDeck(settings, 'guess'),
       players,

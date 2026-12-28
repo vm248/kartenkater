@@ -5,6 +5,7 @@ import {
   drawCard, confirmAction, useDaumen, restartCircleGame, customRuleFor,
 } from '../circleActions';
 import { haptic } from '../haptic';
+import { useAction } from '../useAction';
 import { cardAngle, polar } from '../circleLogic';
 import { playerColor } from '../playerColors';
 
@@ -38,27 +39,23 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
 
   const isHost = isLocalMode || room.hostId === playerId;
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const { busy, run } = useAction();
+  const [waitedLong, setWaitedLong] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const pendingKey = room.pendingAction ? `${room.pendingAction.cardIndex}` : null;
   useEffect(() => { setSelectedIdx(null); }, [room.currentPlayerIndex, pendingKey]);
 
-  // Tick while waiting on someone else's card, so the host fallback button can appear
+  // While waiting on someone else's card, offer the host fallback button after a while.
+  // Measured on this device only: clocks of different phones may be minutes apart.
   const waitingOnOther = !!room.pendingAction && room.pendingAction.playerId !== playerId && isHost;
   useEffect(() => {
+    setWaitedLong(false);
     if (!waitingOnOther) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [waitingOnOther]);
-
-  async function run(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    try { await action(); } finally { setBusy(false); }
-  }
+    const t = setTimeout(() => setWaitedLong(true), HOST_CONFIRM_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [waitingOnOther, pendingKey]);
 
   const customRuleEntries = Object.entries(room.cardRules ?? {}).filter(([, r]) => r.trim());
 
@@ -104,7 +101,7 @@ export default function CircleGame({ room, playerId, isLocalMode }: Props) {
     const isActor = pa.playerId === playerId;
     const card = pa.card;
     const customRule = customRuleFor(room, card.value);
-    const hostMayConfirm = !isActor && isHost && now - (pa.at ?? now) >= HOST_CONFIRM_AFTER_MS;
+    const hostMayConfirm = !isActor && isHost && waitedLong;
 
     return (
       <div className="game-area" style={{
@@ -451,6 +448,7 @@ function DaumenBar({ room, canUseDaumen }: {
   room: CircleRoom;
   canUseDaumen: boolean;
 }) {
+  const { busy, run } = useAction();
   const kingId = room.daumenKingId ?? '';
   const kingName = room.players[kingId]?.name ?? '';
   return (
@@ -466,8 +464,8 @@ function DaumenBar({ room, canUseDaumen }: {
         <span style={{ marginLeft: 6, opacity: 0.6 }}>({room.daumenKingUses}×)</span>
       </span>
       <button
-        onClick={() => canUseDaumen ? useDaumen(room, kingId) : undefined}
-        disabled={!canUseDaumen}
+        onClick={() => run(() => useDaumen(room, kingId))}
+        disabled={!canUseDaumen || busy}
         style={{ flex: 1, margin: 0, fontSize: 13 }}
       >
         Daumen benutzt

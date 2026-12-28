@@ -25,8 +25,6 @@ export interface PendingCircleAction {
   sips?: number;
   distribute?: boolean;
   createdGap?: boolean;
-  /** Timestamp when the card was drawn (host may confirm for an absent player after a while). */
-  at?: number;
 }
 
 export interface CircleRoom {

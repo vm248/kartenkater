@@ -24,6 +24,11 @@ export default defineConfig({
       // Registration happens in src/registerSW.ts (with periodic update checks)
       injectRegister: false,
       workbox: {
+        // Needed because injectRegister is false: otherwise an update waits until every window is closed.
+        // The page itself only reloads in the main menu (see registerSW.ts / App.tsx).
+        skipWaiting: true,
+        clientsClaim: true,
+        importScripts: ['notification-click.js'],
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
       },
       manifest: {
@@ -34,7 +39,7 @@ export default defineConfig({
         theme_color: '#111111',
         background_color: '#111111',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

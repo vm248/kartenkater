@@ -54,6 +54,7 @@ Firestore (rooms/{code} | quadrat/{code} | circle/{code})
 | `src/pages/CircleLobby.tsx` | Circle-Lobby: Kurzregeln, CardRulesSection (pro Kartenwert) |
 | `src/playerColors.ts` | Funktion `playerColor(order, id)` → stabile Farbe pro Spieler |
 | `src/roomUtils.ts` | Transaktions-Helfer, Raumcode-Erzeugung (kollisionsfrei), `MAX_PLAYERS = 15`, `roomExpiry()` (TTL-Feld `expireAt`) |
+| `src/useAction.ts` | Hook `useAction()` → `{ busy, run }`: Aktionen immer über `run()` ausführen (Doppel-Tap-Schutz, Fehler → `NoticeToast`); `showNotice(text)` für kurze Meldungen |
 | `src/registerSW.ts` | Service-Worker-Registrierung mit stündlichem + Sichtbarkeits-Update-Check |
 | `scripts/generate-icons.js` | Generiert `public/icon-192.png` + `public/icon-512.png` via sharp |
 
@@ -82,7 +83,7 @@ lobby → playing → finished → (lobby)
 - **Eigene Regel im Overlay**: `CircleGame.tsx` zeigt im Pending-Overlay `(room.cardRules ?? {})[String(card.value)]`. Wenn vorhanden → "Eigene Regel!"-Heading + Regeltext statt der Standard-Effekttexte.
 - **Lücke**: Nur die erste Lücke zählt (`gapBroken`); `checkGap()` prüft den Winkelabstand zu den nächsten **noch liegenden** Nachbarn (> 20°)
 - **Eigene Regeln**: werden roh gespeichert (pro Karte einzeln via `FieldPath('cardRules', wert)`), nur-Leerzeichen = keine Regel; immer über `customRuleFor()` lesen. Eine eigene Regel ersetzt den Standard-Effekt komplett (auch Ass-Zähler, Daumenking, Dame).
-- **Host-Fallback**: Bestätigt der ziehende Spieler 20 s nicht, kann der Host „Für X weiter" tippen (`pendingAction.at`).
+- **Host-Fallback**: Bestätigt der ziehende Spieler 20 s nicht, kann der Host „Für X weiter" tippen (gemessen auf dem Host-Gerät, nicht per Zeitstempel – Handy-Uhren weichen ab).
 - Startspieler rotiert pro Runde (`startIndex`).
 
 ### Spielphasen Das Fenster (`quadratRoom.status`)
@@ -90,6 +91,10 @@ lobby → playing → finished → (lobby)
 ```
 lobby → playing → distributing → finished → (lobby)
 ```
+
+- Antwortknöpfe immer von niedrig nach hoch: Tiefer · Gleich · Höher bzw. Innerhalb · Auf der Grenze · Außerhalb (`.choices.three` = immer eine Reihe, gilt auch für Busfahren)
+- **Querformat** (Handy): Spielfeld links in voller Höhe, alles andere rechts; reine CSS-Lösung über `.fenster-play` / `.fenster-board` in `index.css`
+- **Spielfeld drehen**: Knopf dreht das Brett um 180° (nur lokal auf dem Gerät, nicht in Firestore)
 
 ### Lokal-Modus
 
@@ -104,7 +109,7 @@ Alle Spiele unterstützen einen Lokal-Modus (Gerät wird herumgegeben). `App.tsx
 - **Mitte-Logik**: `!selectedGame && !inRoom` → Info-Button (öffnet Hilfe-Modal); sonst Home-Button (bei laufendem Spiel mit Bestätigungsdialog)
 - Icons `ghost`-Style: `.icon-btn.icon-btn-ghost` (transparent, kein Border, kein Shadow)
 - Farbthemen: mono, lila, ocean, forest, fire (gespeichert in `localStorage.busfahren_theme`)
-- **Bottom Bar**: `position: fixed`, `bottom: 10`, gleiche Breite/Style wie Top Bar — enthält "Fehler melden"-Button; im `?dashboard`-Modus ausgeblendet
+- **Bottom Bar**: `position: fixed`, `bottom: 10`, gleiche Breite/Style wie Top Bar — enthält "Spieler"-Button (nur im Raum, öffnet `PlayersDialog`: Host entfernt Spieler auch im laufenden Spiel, andere können den Host übernehmen) und "Fehler melden"-Button; im `?dashboard`-Modus ausgeblendet
 - `.game-area` hat auf Mobile `padding-top: 76px` und `padding-bottom: 80px` (für Bottom Bar)
 
 ### Info-Modal / Hilfe (App.tsx)

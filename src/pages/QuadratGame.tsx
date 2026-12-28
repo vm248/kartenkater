@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Grid3x3, Check, X, RotateCcw, Clock, Beer } from 'lucide-react';
+import { Grid3x3, Check, X, RotateCcw, RotateCw, Clock, Beer } from 'lucide-react';
 import type { QuadratRoom, QCell } from '../quadratTypes';
 import { isAvailable, COMPARISON, getQuadratGuessOptions, impossibleQuadratOptions } from '../quadratLogic';
 import { cardLabel } from '../gameLogic';
 import { makeQuadratGuess, giveSip, finishSipDistribution, restartQuadratGame, passQuadratTurn, confirmQuadratDrink } from '../quadratActions';
+import { useAction } from '../useAction';
 import { playerColor } from '../playerColors';
 import CardComponent from '../components/CardComponent';
 import Confetti from '../components/Confetti';
@@ -72,17 +73,12 @@ function ComparisonDisplay({ cell, grid }: { cell: QCell; grid: QCell[] }) {
 
 export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { busy: loading, run } = useAction();
   const [passPopup, setPassPopup] = useState(false);
+  const [flipped, setFlipped] = useState(false);
 
   const { status, grid, currentPlayerIndex, playerOrder, streak, lastAction, players, awaitingDrinkConfirm } = room;
   const isHost = isLocalMode || room.hostId === playerId;
-
-  async function run(action: () => Promise<void>) {
-    if (loading) return;
-    setLoading(true);
-    try { await action(); } finally { setLoading(false); }
-  }
 
   // --- Distributing phase ---
   if (status === 'distributing') {
@@ -210,19 +206,19 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
 
   async function handlePass() {
     await run(async () => {
-      await passQuadratTurn(room);
+      await passQuadratTurn(room, playerId);
       setPassPopup(false);
     });
   }
 
   async function handleConfirmDrink() {
-    await run(() => confirmQuadratDrink(room));
+    await run(() => confirmQuadratDrink(room, playerId));
   }
 
   const impossible = selectedCell !== null ? impossibleQuadratOptions(selectedCell, grid) : [];
 
   return (
-    <div className="game-area">
+    <div className="game-area fenster-play">
       {passPopup && (
         <div style={{
           position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
@@ -244,9 +240,10 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
           </div>
         </div>
       )}
+      <div className="fenster-info">
       <h1><Grid3x3 size={22} strokeWidth={1.75} /> Das Fenster</h1>
       {!room.isLocal && (
-        <p style={{ textAlign: 'center', fontSize: 12, opacity: 0.45, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
+        <p className="fenster-code" style={{ textAlign: 'center', fontSize: 12, opacity: 0.45, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
           {room.id}
         </p>
       )}
@@ -277,17 +274,19 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
         </div>
       )}
 
+      </div>
+
       {/* Grid */}
-      <div style={{
+      <div className="fenster-board">
+      <div className="fenster-grid" style={{
+        transform: flipped ? 'rotate(180deg)' : undefined, transition: 'transform 0.35s',
         display: 'grid',
         gridTemplateColumns: 'repeat(5, 1fr)',
         gap: 5,
-        margin: '1rem auto',
-        width: 'fit-content',
       }}>
         {grid.map((cell) => {
           if (cell.type === null) {
-            return <div key={cell.index} style={{ width: 44, height: 60 }} />;
+            return <div key={cell.index} className="fenster-gap" />;
           }
 
           if (cell.revealed) {
@@ -319,11 +318,14 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
         })}
       </div>
 
+      </div>
+
+      <div className="fenster-actions">
       {/* Guess panel */}
       {selectedCellData && isMyTurn && !awaitingDrinkConfirm && (
         <div className="info-box" style={{ marginTop: '0.5rem' }}>
           <ComparisonDisplay cell={selectedCellData} grid={grid} />
-          <div className="choices" style={{ marginTop: '0.75rem' }}>
+          <div className="choices three" style={{ marginTop: '0.75rem' }}>
             {getQuadratGuessOptions(selectedCellData).map(opt => (
               <button
                 key={opt}
@@ -386,6 +388,15 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
         )
       )}
 
+      <button
+        className="secondary"
+        onClick={() => setFlipped(f => !f)}
+        aria-pressed={flipped}
+        style={{ width: 'auto', display: 'flex', margin: '10px auto 0', padding: '8px 18px', minHeight: 44, fontSize: 13 }}
+      >
+        <RotateCw size={14} strokeWidth={2} /> Spielfeld drehen
+      </button>
+
       {/* Player list */}
       <div className="divider" />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -409,6 +420,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );
