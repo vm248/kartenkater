@@ -4,6 +4,7 @@ import type { GameRoom, GameSettings } from '../types';
 import { updateSettings, startGame, kickPlayer } from '../gameActions';
 import { clampSettings, guessCardBudget } from '../gameLogic';
 import { MAX_PLAYERS } from '../roomUtils';
+import { useAction } from '../useAction';
 import { playerColor } from '../playerColors';
 import RoomShareButtons from '../components/RoomShareButtons';
 
@@ -19,8 +20,7 @@ export default function Lobby({ room, playerId }: Props) {
   const [draft, setDraft] = useState<Partial<Record<keyof GameSettings, string>>>({});
   const [saving, setSaving] = useState(false);
   const [showRules, setShowRules] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const [startFailed, setStartFailed] = useState(false);
+  const { busy, run } = useAction();
   const settingsKey = JSON.stringify(room.settings);
 
   // Keep in sync with Firestore (other tab, or after becoming host)
@@ -78,13 +78,6 @@ export default function Lobby({ room, playerId }: Props) {
     );
   }
 
-  async function handleStart() {
-    if (starting) return;
-    setStarting(true);
-    setStartFailed(false);
-    try { await startGame(room); } catch { setStartFailed(true); } finally { setStarting(false); }
-  }
-
   return (
     <div className="game-area">
       <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
@@ -119,7 +112,8 @@ export default function Lobby({ room, playerId }: Props) {
                 <button
                   className="danger"
                   style={{ width: 'auto', padding: '8px 14px', fontSize: 13, margin: 0 }}
-                  onClick={() => kickPlayer(room, id)}
+                  disabled={busy}
+                  onClick={() => run(() => kickPlayer(room, id))}
                   aria-label={`${room.players[id]?.name} entfernen`}
                   title="Entfernen"
                 >
@@ -222,14 +216,11 @@ export default function Lobby({ room, playerId }: Props) {
                   </div>
                 )}
                 <button
-                  onClick={handleStart}
-                  disabled={room.playerOrder.length < 2 || tooFewCards || starting}
+                  onClick={() => run(() => startGame(room))}
+                  disabled={room.playerOrder.length < 2 || tooFewCards || busy}
                 >
                   <Play size={16} strokeWidth={2} /> Spiel starten
                 </button>
-                {startFailed && (
-                  <div role="alert" className="feedback wrong">Start fehlgeschlagen. Prüfe deine Verbindung und versuch es nochmal.</div>
-                )}
                 {room.playerOrder.length < 2 && (
                   <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.6 }}>
                     2+ Spieler nötig (max. {MAX_PLAYERS})

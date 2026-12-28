@@ -10,6 +10,7 @@ import { leaveCircleRoom, joinCircleRoom, deleteLocalCircleRoom } from './circle
 import { Sun, Moon, Home as HomeIcon, WifiOff, Copy, Check, Info, X, AlertTriangle, Send, Bell, BellOff, RefreshCw } from 'lucide-react';
 import { submitErrorReport } from './errorActions';
 import ErrorBoundary from './components/ErrorBoundary';
+import ActionErrorToast from './components/ActionErrorToast';
 import GameSelection from './pages/GameSelection';
 import Home from './pages/Home';
 import Lobby from './pages/Lobby';
@@ -555,6 +556,8 @@ export default function App() {
 
   return (
     <>
+      <ActionErrorToast />
+
       {/* Offline banner */}
       {offline && (
         <div style={{

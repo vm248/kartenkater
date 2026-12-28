@@ -54,6 +54,7 @@ Firestore (rooms/{code} | quadrat/{code} | circle/{code})
 | `src/pages/CircleLobby.tsx` | Circle-Lobby: Kurzregeln, CardRulesSection (pro Kartenwert) |
 | `src/playerColors.ts` | Funktion `playerColor(order, id)` → stabile Farbe pro Spieler |
 | `src/roomUtils.ts` | Transaktions-Helfer, Raumcode-Erzeugung (kollisionsfrei), `MAX_PLAYERS = 15`, `roomExpiry()` (TTL-Feld `expireAt`) |
+| `src/useAction.ts` | Hook `useAction()` → `{ busy, run }`: Aktionen immer über `run()` ausführen (Doppel-Tap-Schutz, Fehler → `ActionErrorToast`) |
 | `src/registerSW.ts` | Service-Worker-Registrierung mit stündlichem + Sichtbarkeits-Update-Check |
 | `scripts/generate-icons.js` | Generiert `public/icon-192.png` + `public/icon-512.png` via sharp |
 
@@ -82,7 +83,7 @@ lobby → playing → finished → (lobby)
 - **Eigene Regel im Overlay**: `CircleGame.tsx` zeigt im Pending-Overlay `(room.cardRules ?? {})[String(card.value)]`. Wenn vorhanden → "Eigene Regel!"-Heading + Regeltext statt der Standard-Effekttexte.
 - **Lücke**: Nur die erste Lücke zählt (`gapBroken`); `checkGap()` prüft den Winkelabstand zu den nächsten **noch liegenden** Nachbarn (> 20°)
 - **Eigene Regeln**: werden roh gespeichert (pro Karte einzeln via `FieldPath('cardRules', wert)`), nur-Leerzeichen = keine Regel; immer über `customRuleFor()` lesen. Eine eigene Regel ersetzt den Standard-Effekt komplett (auch Ass-Zähler, Daumenking, Dame).
-- **Host-Fallback**: Bestätigt der ziehende Spieler 20 s nicht, kann der Host „Für X weiter" tippen (`pendingAction.at`).
+- **Host-Fallback**: Bestätigt der ziehende Spieler 20 s nicht, kann der Host „Für X weiter" tippen (gemessen auf dem Host-Gerät, nicht per Zeitstempel – Handy-Uhren weichen ab).
 - Startspieler rotiert pro Runde (`startIndex`).
 
 ### Spielphasen Das Fenster (`quadratRoom.status`)

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Bus, ChevronUp, ChevronDown, RotateCcw, Play, Check, Shuffle, Layers, Clock, Hand } from 'lucide-react';
 import type { Card, GameRoom } from '../types';
 import { haptic } from '../haptic';
+import { useAction } from '../useAction';
 import CardComponent from '../components/CardComponent';
 import PyramidGrid from '../components/PyramidGrid';
 import Confetti from '../components/Confetti';
@@ -63,49 +64,8 @@ function impossibleOptions(step: number, hand: Card[], minValue: number): string
   return [];
 }
 
-interface PhaseProps extends Props {
-  busy: boolean;
-  run: (action: () => Promise<void>) => Promise<void>;
-}
-
-/** Runs the player's actions one at a time and reports failed writes, whatever phase is on screen. */
-export default function Game(props: Props) {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function run(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await action();
-    } catch (err) {
-      console.warn('Game action failed', err);
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!failed) return;
-    const t = setTimeout(() => setFailed(false), 5000);
-    return () => clearTimeout(t);
-  }, [failed]);
-
-  return (
-    <>
-      <GamePhase {...props} busy={busy} run={run} />
-      {failed && (
-        <div role="alert" className="action-error">
-          Das hat nicht geklappt. Prüfe deine Verbindung und versuch es nochmal.
-        </div>
-      )}
-    </>
-  );
-}
-
-function GamePhase({ room, playerId, isLocalMode, onLocalTurnDone, busy, run }: PhaseProps) {
+export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: Props) {
+  const { busy, run } = useAction();
   // In local mode the whole table shares the device, so everyone can trigger host actions
   const isHost = isLocalMode || room.hostId === playerId;
   const { status } = room;

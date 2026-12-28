@@ -171,7 +171,6 @@ export async function drawCard(
       cardIndex,
       card: { value: card.value, suit: card.suit },
       createdGap,
-      at: Date.now(),
     };
     if (effect === 'number') {
       pending.sips = getSipsForCard(card.value);
@@ -205,6 +204,8 @@ export async function useDaumen(room: CircleRoom, kingId: string): Promise<void>
   await updateRoomTx<CircleRoom>(COL, room.id, cur => {
     // Ignore if a new Daumenking took over in the meantime
     if (cur.daumenKingId !== kingId || cur.daumenKingUses <= 0) return null;
+    // Double tap: this use was already counted
+    if (cur.daumenKingUses !== room.daumenKingUses) return null;
     const newUses = cur.daumenKingUses - 1;
     return {
       daumenKingUses: newUses,

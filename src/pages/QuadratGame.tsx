@@ -4,6 +4,7 @@ import type { QuadratRoom, QCell } from '../quadratTypes';
 import { isAvailable, COMPARISON, getQuadratGuessOptions, impossibleQuadratOptions } from '../quadratLogic';
 import { cardLabel } from '../gameLogic';
 import { makeQuadratGuess, giveSip, finishSipDistribution, restartQuadratGame, passQuadratTurn, confirmQuadratDrink } from '../quadratActions';
+import { useAction } from '../useAction';
 import { playerColor } from '../playerColors';
 import CardComponent from '../components/CardComponent';
 import Confetti from '../components/Confetti';
@@ -72,17 +73,11 @@ function ComparisonDisplay({ cell, grid }: { cell: QCell; grid: QCell[] }) {
 
 export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { busy: loading, run } = useAction();
   const [passPopup, setPassPopup] = useState(false);
 
   const { status, grid, currentPlayerIndex, playerOrder, streak, lastAction, players, awaitingDrinkConfirm } = room;
   const isHost = isLocalMode || room.hostId === playerId;
-
-  async function run(action: () => Promise<void>) {
-    if (loading) return;
-    setLoading(true);
-    try { await action(); } finally { setLoading(false); }
-  }
 
   // --- Distributing phase ---
   if (status === 'distributing') {

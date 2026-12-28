@@ -3,6 +3,7 @@ import { Circle, LogOut, Play, ChevronDown, ChevronUp, X } from 'lucide-react';
 import type { CircleRoom } from '../circleTypes';
 import { startCircleGame, kickCirclePlayer, updateCardRule } from '../circleActions';
 import { MAX_PLAYERS } from '../roomUtils';
+import { useAction } from '../useAction';
 import { playerColor } from '../playerColors';
 import RoomShareButtons from '../components/RoomShareButtons';
 
@@ -39,7 +40,7 @@ const CARD_STANDARD_RULES: Record<string, string> = {
 export default function CircleLobby({ room, playerId }: Props) {
   const isHost = room.hostId === playerId;
   const [leaveMsg, setLeaveMsg] = useState('');
-  const [starting, setStarting] = useState(false);
+  const { busy, run } = useAction();
   const prevOrderRef = useRef<string[]>(room.playerOrder);
   const prevPlayersRef = useRef(room.players);
 
@@ -89,7 +90,8 @@ export default function CircleLobby({ room, playerId }: Props) {
                 <button
                   className="danger"
                   style={{ width: 'auto', padding: '8px 14px', fontSize: 13, margin: 0 }}
-                  onClick={() => kickCirclePlayer(room, id)}
+                  disabled={busy}
+                  onClick={() => run(() => kickCirclePlayer(room, id))}
                   aria-label={`${room.players[id]?.name} entfernen`}
                   title="Entfernen"
                 >
@@ -119,7 +121,7 @@ export default function CircleLobby({ room, playerId }: Props) {
 
       {isHost && (
         <>
-          <button onClick={() => { if (!starting) { setStarting(true); startCircleGame(room).finally(() => setStarting(false)); } }} disabled={room.playerOrder.length < 2 || starting}>
+          <button onClick={() => run(() => startCircleGame(room))} disabled={room.playerOrder.length < 2 || busy}>
             <Play size={16} strokeWidth={2} /> Spiel starten
           </button>
           {room.playerOrder.length < 2 && (
