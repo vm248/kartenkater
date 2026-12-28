@@ -58,6 +58,9 @@ Firestore (rooms/{code} | quadrat/{code} | circle/{code})
 | `src/playerColors.ts` | Funktion `playerColor(order, id)` → stabile Farbe pro Spieler |
 | `src/roomUtils.ts` | Transaktions-Helfer, Raumcode-Erzeugung (kollisionsfrei), `MAX_PLAYERS = 15`, `roomExpiry()` (TTL-Feld `expireAt`) |
 | `src/useAction.ts` | Hook `useAction()` → `{ busy, run }`: Aktionen immer über `run()` ausführen (Doppel-Tap-Schutz, Fehler → `NoticeToast`); `showNotice(text)` für kurze Meldungen |
+| `src/pages/Home.tsx` | Startseite aller drei Spiele (Raum erstellen/beitreten, Lokal-Setup); Unterschiede stehen in der `GAMES`-Tabelle |
+| `src/localNames.ts` | Namen der letzten Lokal-Runde (`localStorage.kartenkater_local_names`), für alle Spiele gemeinsam |
+| `src/useWakeLock.ts` | Hält den Bildschirm im Raum an; nach 10 min ohne Tippen/Zug darf er wieder ausgehen |
 | `src/registerSW.ts` | Service-Worker-Registrierung mit stündlichem + Sichtbarkeits-Update-Check |
 | `scripts/generate-icons.js` | Generiert `public/icon-192.png` + `public/icon-512.png` via sharp |
 

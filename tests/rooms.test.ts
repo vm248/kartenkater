@@ -3,6 +3,7 @@ import * as A from '../src/gameActions';
 import { claimHost, MAX_PLAYERS } from '../src/roomUtils';
 import { PLAYER_COLORS } from '../src/playerColors';
 import { addLeave, flushLeaves, forgetLeave } from '../src/leaveQueue';
+import { hasDuplicateName, loadLocalNames, saveLocalNames } from '../src/localNames';
 import { read, reset } from './fakeFirestore';
 
 const storage = new Map<string, string>();
@@ -52,5 +53,19 @@ describe('Räume', () => {
     forgetLeave('rooms', 'BBBB');
     await flush(true);
     expect(seen).toHaveLength(2);
+  });
+
+  it('merkt sich die Namen der Lokal-Runde und verkraftet kaputte Daten', () => {
+    expect(loadLocalNames()).toEqual(['', '']);
+    storage.set('busfahren_name', 'Anna');
+    expect(loadLocalNames()).toEqual(['Anna', '']);
+    saveLocalNames(['Anna', 'Ben', 'Clara']);
+    expect(loadLocalNames()).toEqual(['Anna', 'Ben', 'Clara']);
+    for (const broken of ['{', 'null', '{"a":1}', '[1,null,"  "]']) {
+      storage.set('kartenkater_local_names', broken);
+      expect(loadLocalNames()).toEqual(['Anna', '']);
+    }
+    expect(hasDuplicateName(['Anna', ' anna'])).toBe(true);
+    expect(hasDuplicateName(['Anna', 'Ben'])).toBe(false);
   });
 });

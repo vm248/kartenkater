@@ -1,23 +1,23 @@
 import { ChevronRight, Bus, Grid3x3, Circle, Layers } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { GameId } from './Home';
 
 interface Props {
-  onSelect: (game: string) => void;
+  onSelect: (game: GameId) => void;
 }
 
 interface Game {
-  id: string;
+  id: GameId | null; // null = not available yet
   Icon: LucideIcon;
   name: string;
   desc: string;
-  available: boolean;
 }
 
 const GAMES: Game[] = [
-  { id: 'busfahren', Icon: Bus,      name: 'Busfahren',      desc: '2+ Spieler · Kartenraten & Bus fahren', available: true  },
-  { id: 'quadrat',   Icon: Grid3x3,  name: 'Das Fenster',    desc: '2+ Spieler · 5×5 Kartenpuzzle',        available: true  },
-  { id: 'circle',    Icon: Circle,   name: 'Circle',         desc: '2+ Spieler · Kartenkreis & Aktionen',  available: true  },
-  { id: 'soon1',     Icon: Layers,   name: 'Bald verfügbar', desc: '',                                      available: false },
+  { id: 'busfahren', Icon: Bus,      name: 'Busfahren',      desc: '2+ Spieler · Kartenraten & Bus fahren' },
+  { id: 'quadrat',   Icon: Grid3x3,  name: 'Das Fenster',    desc: '2+ Spieler · 5×5 Kartenpuzzle' },
+  { id: 'circle',    Icon: Circle,   name: 'Circle',         desc: '2+ Spieler · Kartenkreis & Aktionen' },
+  { id: null,        Icon: Layers,   name: 'Bald verfügbar', desc: '' },
 ];
 
 export default function GameSelection({ onSelect }: Props) {
@@ -35,9 +35,9 @@ export default function GameSelection({ onSelect }: Props) {
           const { Icon } = game;
           return (
             <button
-              key={game.id}
-              onClick={() => game.available && onSelect(game.id)}
-              disabled={!game.available}
+              key={game.name}
+              onClick={() => game.id && onSelect(game.id)}
+              disabled={!game.id}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -47,19 +47,19 @@ export default function GameSelection({ onSelect }: Props) {
                 background: 'var(--card-inner)',
                 border: '1.5px solid var(--border)',
                 textAlign: 'left',
-                opacity: game.available ? 1 : 0.35,
+                opacity: game.id ? 1 : 0.35,
                 width: '100%',
                 boxShadow: 'none',
-                cursor: game.available ? 'pointer' : 'default',
+                cursor: game.id ? 'pointer' : 'default',
                 transform: 'none',
                 justifyContent: 'flex-start',
               }}
             >
               <div style={{
                 width: 48, height: 48, borderRadius: 14, flexShrink: 0,
-                background: game.available ? 'var(--primary)' : 'var(--border)',
+                background: game.id ? 'var(--primary)' : 'var(--border)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: game.available ? 'var(--btn-color)' : '#fff',
+                color: game.id ? 'var(--btn-color)' : '#fff',
               }}>
                 <Icon size={22} strokeWidth={1.5} />
               </div>
@@ -75,7 +75,7 @@ export default function GameSelection({ onSelect }: Props) {
                 )}
               </div>
 
-              {game.available && (
+              {game.id && (
                 <ChevronRight size={18} strokeWidth={2} color="var(--text-muted)" style={{ flexShrink: 0 }} />
               )}
             </button>

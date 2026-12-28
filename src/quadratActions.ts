@@ -6,7 +6,6 @@ import {
   createQuadratDeck, createInitialGrid, evaluateQuadratGuess,
   CELL_TYPES, ensureDeck, connectedRevealedCells, isAvailable, comparisonPositions,
 } from './quadratLogic';
-import { getPlayerId } from './gameActions';
 import { createRoomDoc, updateRoomTx, roomExpiry, joinRoomTx, indexAfterRemoval } from './roomUtils';
 
 const COL = 'quadrat';
@@ -257,6 +256,3 @@ export async function passQuadratTurn(room: QuadratRoom, playerId: string): Prom
     };
   });
 }
-
-// re-export so QuadratHome can use it without importing gameActions
-export { getPlayerId };
