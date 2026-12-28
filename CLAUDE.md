@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev             # Dev-Server starten (http://localhost:5173)
 npm run build           # Produktions-Build (Output: dist/)
 npm run preview         # Build lokal vorschauen
-npm test                # Automatische Tests (Vitest, tests/)
+npm test                # Automatische Tests (Vitest, tests/) – laufen auch bei jedem Push auf GitHub (.github/workflows/tests.yml)
 npm run generate-icons  # PWA-Icons neu generieren (braucht sharp)
 ```
 
@@ -96,7 +96,7 @@ lobby → playing → distributing → finished → (lobby)
 ```
 
 - Antwortknöpfe immer von niedrig nach hoch: Tiefer · Gleich · Höher bzw. Innerhalb · Auf der Grenze · Außerhalb (`.choices.three` = immer eine Reihe, gilt auch für Busfahren)
-- **Querformat** (Handy): Spielfeld links in voller Höhe, alles andere rechts; reine CSS-Lösung über `.fenster-play` / `.fenster-board` in `index.css`
+- **Querformat** (Handy): Spielfeld links in voller Höhe, alles andere rechts; reine CSS-Lösung über gemeinsame Klassen `.split-play` + `.split-info` / `.split-board` / `.split-actions` in `index.css` (auch Circle und Busfahrt)
 - **Spielfeld drehen**: Knopf dreht das Brett um 180° (nur lokal auf dem Gerät, nicht in Firestore)
 
 ### Lokal-Modus

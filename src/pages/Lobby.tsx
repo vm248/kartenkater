@@ -112,7 +112,7 @@ export default function Lobby({ room, playerId }: Props) {
                 <span className="player-dot" style={{ background: color }} />
                 {room.players[id]?.name}
                 {id === room.hostId && <span className="badge">Host</span>}
-                {id === playerId && <span className="badge" style={{ background: '#27ae60' }}>Du</span>}
+                {id === playerId && <span className="badge" style={{ background: '#1E7E46', color: '#fff' }}>Du</span>}
               </span>
               {isHost && id !== playerId && (
                 <button
@@ -162,7 +162,7 @@ export default function Lobby({ room, playerId }: Props) {
 
       {isHost && (
         <>
-          <h3>Einstellungen {saving && <span style={{ fontSize: 12, opacity: 0.6, textTransform: 'none', letterSpacing: 0 }}>Speichert…</span>}</h3>
+          <h3>Einstellungen {saving && <span style={{ fontSize: 12, opacity: 0.8, textTransform: 'none', letterSpacing: 0 }}>Speichert…</span>}</h3>
 
           <label>Kartendeck</label>
           <div className="radio-group" style={{ flexDirection: 'row', gap: 20, marginBottom: '1rem' }}>
@@ -228,7 +228,7 @@ export default function Lobby({ room, playerId }: Props) {
                   <Play size={16} strokeWidth={2} /> Spiel starten
                 </button>
                 {room.playerOrder.length < 2 && (
-                  <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.6 }}>
+                  <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.8 }}>
                     2+ Spieler nötig (max. {MAX_PLAYERS})
                   </p>
                 )}

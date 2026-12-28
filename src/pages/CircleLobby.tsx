@@ -84,7 +84,7 @@ export default function CircleLobby({ room, playerId }: Props) {
                 <span className="player-dot" style={{ background: color }} />
                 {room.players[id]?.name}
                 {id === room.hostId && <span className="badge">Host</span>}
-                {id === playerId && <span className="badge" style={{ background: '#27ae60' }}>Du</span>}
+                {id === playerId && <span className="badge" style={{ background: '#1E7E46', color: '#fff' }}>Du</span>}
               </span>
               {isHost && id !== playerId && (
                 <button
@@ -125,7 +125,7 @@ export default function CircleLobby({ room, playerId }: Props) {
             <Play size={16} strokeWidth={2} /> Spiel starten
           </button>
           {room.playerOrder.length < 2 && (
-            <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.6 }}>
+            <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.8 }}>
               2+ Spieler nötig (max. {MAX_PLAYERS})
             </p>
           )}
