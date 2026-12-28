@@ -73,6 +73,34 @@ export function createDeck(settings: GameSettings, phase: 'guess' | 'bus'): Card
   return shuffle(cards);
 }
 
+/** Cards available for guessing + pyramid, and how many a game with `playerCount` players uses. */
+export function guessCardBudget(settings: GameSettings, playerCount: number): { available: number; needed: number } {
+  const deckSize = (settings.deckType === 'skat' ? SKAT_VALUES : ALL_VALUES).length * SUITS.length;
+  return {
+    available: deckSize * settings.guessDeckCount,
+    needed: settings.cardsPerRound * playerCount + settings.pyramidRows * (settings.pyramidRows + 1) / 2,
+  };
+}
+
+const TIEBREAK_CARDS = 5;
+
+/** Deals face-down cards for the Stechen; adds fresh decks of the room's deck type until everyone can be served. */
+export function dealTiebreakCards(candidates: string[], deckIn: Card[], settings: GameSettings): {
+  offered: Record<string, Card[]>;
+  picks: Record<string, Card | null>;
+  deck: Card[];
+} {
+  let deck = [...deckIn];
+  while (deck.length < candidates.length * TIEBREAK_CARDS) deck = [...deck, ...createDeck(settings, 'guess')];
+  const offered: Record<string, Card[]> = {};
+  const picks: Record<string, Card | null> = {};
+  for (const id of candidates) {
+    offered[id] = deck.splice(-TIEBREAK_CARDS);
+    picks[id] = null;
+  }
+  return { offered, picks, deck };
+}
+
 export function createPyramid(deck: Card[], rows: number): { cells: PyramidCell[]; remaining: Card[] } {
   const total = rows * (rows + 1) / 2;
   const remaining = [...deck];

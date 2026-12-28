@@ -7,6 +7,8 @@ interface Props {
 }
 
 export default function PyramidGrid({ pyramid, rows }: Props) {
+  // 6 full-size cards side by side don't fit on narrow phones
+  const compact = rows >= 6;
   let idx = 0;
   const rowArrays: number[][] = [];
   for (let r = 1; r <= rows; r++) {
@@ -16,7 +18,7 @@ export default function PyramidGrid({ pyramid, rows }: Props) {
   }
 
   return (
-    <div className="pyramid-grid">
+    <div className={compact ? 'pyramid-grid compact' : 'pyramid-grid'}>
       {rowArrays.map((row, ri) => (
         <div key={ri} className="pyramid-row">
           {row.map(cellIdx => {
@@ -24,9 +26,9 @@ export default function PyramidGrid({ pyramid, rows }: Props) {
             return (
               <div key={cellIdx} className="pyramid-cell">
                 {cell ? (
-                  <CardComponent card={cell.revealed ? cell.card : null} faceDown={!cell.revealed} />
+                  <CardComponent card={cell.revealed ? cell.card : null} faceDown={!cell.revealed} small={compact} />
                 ) : (
-                  <CardComponent card={null} faceDown />
+                  <CardComponent card={null} faceDown small={compact} />
                 )}
               </div>
             );

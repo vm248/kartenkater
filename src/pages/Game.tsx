@@ -63,18 +63,53 @@ function impossibleOptions(step: number, hand: Card[], minValue: number): string
   return [];
 }
 
-export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: Props) {
-  // In local mode the whole table shares the device, so everyone can trigger host actions
-  const isHost = isLocalMode || room.hostId === playerId;
-  const { status } = room;
+interface PhaseProps extends Props {
+  busy: boolean;
+  run: (action: () => Promise<void>) => Promise<void>;
+}
+
+/** Runs the player's actions one at a time and reports failed writes, whatever phase is on screen. */
+export default function Game(props: Props) {
   const [busy, setBusy] = useState(false);
-  const turnRef = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
-    try { await action(); } finally { setBusy(false); }
+    setFailed(false);
+    try {
+      await action();
+    } catch (err) {
+      console.warn('Game action failed', err);
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
   }
+
+  useEffect(() => {
+    if (!failed) return;
+    const t = setTimeout(() => setFailed(false), 5000);
+    return () => clearTimeout(t);
+  }, [failed]);
+
+  return (
+    <>
+      <GamePhase {...props} busy={busy} run={run} />
+      {failed && (
+        <div role="alert" className="action-error">
+          Das hat nicht geklappt. Prüfe deine Verbindung und versuch es nochmal.
+        </div>
+      )}
+    </>
+  );
+}
+
+function GamePhase({ room, playerId, isLocalMode, onLocalTurnDone, busy, run }: PhaseProps) {
+  // In local mode the whole table shares the device, so everyone can trigger host actions
+  const isHost = isLocalMode || room.hostId === playerId;
+  const { status } = room;
+  const turnRef = useRef<HTMLDivElement>(null);
 
   const lastActionKey = room.lastAction ? JSON.stringify(room.lastAction) : null;
   const prevLastActionRef = useRef(lastActionKey);

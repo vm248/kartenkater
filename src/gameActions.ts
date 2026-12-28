@@ -4,6 +4,7 @@ import type { GameRoom, GameSettings, Card, Player } from './types';
 import {
   createDeck, createPyramid, buildRevealOrder, evaluateGuess, valueToNum,
   evaluateHigherLower, clampSettings, busfahrerCandidates, cardLabel,
+  guessCardBudget, dealTiebreakCards,
 } from './gameLogic';
 import { createRoomDoc, updateRoomTx, roomExpiry, joinRoomTx } from './roomUtils';
 
@@ -197,6 +198,9 @@ export async function startGame(room: GameRoom): Promise<void> {
   await updateRoomTx<GameRoom>(COL, room.id, cur => {
     if (cur.status !== 'lobby' || cur.playerOrder.length < 2) return null;
     const settings = clampSettings(cur.settings);
+    // Someone may have joined since the host's screen last checked this
+    const { available, needed } = guessCardBudget(settings, cur.playerOrder.length);
+    if (needed > available) return null;
     const players: Record<string, Player> = {};
     for (const id of cur.playerOrder) players[id] = { ...cur.players[id], hand: [] };
     return {
@@ -330,37 +334,10 @@ export async function revealNextPyramidCard(room: GameRoom): Promise<void> {
   });
 }
 
-function dealTiebreakCards(candidates: string[], deckIn: Card[]): {
-  offered: Record<string, Card[]>;
-  picks: Record<string, Card | null>;
-  deck: Card[];
-} {
-  let deck = [...deckIn];
-  const needed = candidates.length * 5;
-  if (deck.length < needed) {
-    const suits = ['♥', '♦', '♣', '♠'] as const;
-    const values = [2,3,4,5,6,7,8,9,10,'B','D','K','A'] as const;
-    const fresh: Card[] = [];
-    for (const suit of suits) for (const value of values) fresh.push({ suit, value } as Card);
-    for (let i = fresh.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
-    }
-    deck = [...deck, ...fresh];
-  }
-  const offered: Record<string, Card[]> = {};
-  const picks: Record<string, Card | null> = {};
-  for (const id of candidates) {
-    offered[id] = [deck.pop()!, deck.pop()!, deck.pop()!, deck.pop()!, deck.pop()!];
-    picks[id] = null;
-  }
-  return { offered, picks, deck };
-}
-
 export async function initTiebreak(room: GameRoom): Promise<void> {
   await updateRoomTx<GameRoom>(COL, room.id, cur => {
     if (cur.status !== 'results' || !cur.tiebreakCandidates || cur.tiebreakOffered) return null;
-    const { offered, picks, deck } = dealTiebreakCards(cur.tiebreakCandidates, cur.deck);
+    const { offered, picks, deck } = dealTiebreakCards(cur.tiebreakCandidates, cur.deck, cur.settings);
     return { deck, tiebreakOffered: offered, tiebreakPicks: picks };
   });
 }
@@ -390,7 +367,7 @@ export async function resolveTiebreak(room: GameRoom): Promise<void> {
         tiebreakPicks: null,
       };
     }
-    const { offered, picks: newPicks, deck } = dealTiebreakCards(winners, cur.deck);
+    const { offered, picks: newPicks, deck } = dealTiebreakCards(winners, cur.deck, cur.settings);
     return {
       deck,
       tiebreakCandidates: winners,
@@ -485,7 +462,10 @@ export async function continueAfterBusFail(room: GameRoom): Promise<void> {
 }
 
 export async function reshuffleBusDeck(room: GameRoom): Promise<void> {
-  await updateDoc(doc(db, COL, room.id), { deck: createDeck(clampSettings(room.settings), 'bus') });
+  await updateRoomTx<GameRoom>(COL, room.id, cur => {
+    if (cur.status !== 'phase3' || cur.deck.length > 0) return null;
+    return { deck: createDeck(clampSettings(cur.settings), 'bus') };
+  });
 }
 
 export async function restartGame(room: GameRoom): Promise<void> {
