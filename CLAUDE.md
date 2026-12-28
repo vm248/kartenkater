@@ -96,7 +96,8 @@ lobby → playing → distributing → finished → (lobby)
 ```
 
 - Antwortknöpfe immer von niedrig nach hoch: Tiefer · Gleich · Höher bzw. Innerhalb · Auf der Grenze · Außerhalb (`.choices.three` = immer eine Reihe, gilt auch für Busfahren)
-- **Querformat** (Handy): Spielfeld links in voller Höhe, alles andere rechts; reine CSS-Lösung über gemeinsame Klassen `.split-play` + `.split-info` / `.split-board` / `.split-actions` in `index.css` (auch Circle und Busfahrt)
+- **Querformat** (Handy, alle Bildschirme): reine CSS-Lösung in `index.css` über `.split-play` + Variante (`fenster`, `circle`, `card`, `bus`, `guess`, `pick`, `pyramid`, `half`) mit `.split-info` / `.split-board` (links) / `.split-actions` (rechts). `half` = Startseiten, Lobbys, Ergebnisse; `.split-dock` = Knopf bleibt unten links sichtbar; `.split-hide` = im Querformat ausblenden. Neue Dialoge brauchen `className="overlay"` (scrollt bei wenig Höhe)
+- **Bildschirm umdrehen** (`src/useFlip.ts`, `html.flipped`): Knopf in der Top Bar und auf dem Handoff-Screen dreht die ganze App um 180°. Gedreht wird `body`, gescrollt wird dann in `#root` (nicht im Fenster). Im Lokal-Modus merkt sich die App die Richtung pro Spieler und dreht beim Handoff selbst. Tipp-Koordinaten auf dem Brett müssen `isScreenFlipped()` beachten (siehe Circle)
 - **Spielfeld drehen**: Knopf dreht das Brett um 180° (nur lokal auf dem Gerät, nicht in Firestore)
 
 ### Lokal-Modus

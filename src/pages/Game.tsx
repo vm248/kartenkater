@@ -99,20 +99,23 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
     const impossible = impossibleOptions(step, turnHand, minDeckValue(room.settings));
 
     return (
-      <div className="game-area">
-        <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
-        <h2>{STEP_NAMES[step]}</h2>
+      <div className="game-area split-play guess">
+        <div className="split-info">
+          <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
+          <h2 className={isMyTurn ? 'split-hide' : undefined}>{STEP_NAMES[step]}</h2>
+        </div>
 
+        <div className="split-actions">
         {isMyTurn ? (
           <div ref={turnRef} className="turn-banner">
             <p className="turn-banner-title">{isLocalMode ? `${currentPlayer?.name}, du bist dran!` : 'Du bist dran!'}</p>
             <p className="turn-banner-text">{questionText(step, turnHand)}</p>
             {step > 0 && turnHand.length > 0 && (
-              <div className="card-row" style={{ justifyContent: 'center', margin: '8px 0 4px' }}>
+              <div className="card-row split-hide" style={{ justifyContent: 'center', margin: '8px 0 4px' }}>
                 {turnHand.slice(0, step === 3 ? 3 : step).map((c, i) => <CardComponent key={i} card={c} small />)}
               </div>
             )}
-            <p className="turn-banner-hint">Tippe deinen Tipp – dann wird deine Karte automatisch gezogen.</p>
+            <p className="turn-banner-hint split-hide">Tippe deinen Tipp – dann wird deine Karte automatisch gezogen.</p>
             <div className={options.length === 3 ? 'choices three' : 'choices'}>
               {options.map(opt => (
                 <button
@@ -165,7 +168,9 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             Vorher: {la.message}
           </div>
         )}
+        </div>
 
+        <div className="split-board">
         <div className="divider" />
         <h3>{isLocalMode ? `Karten von ${room.players[playerId]?.name ?? ''}` : 'Deine Karten'}</h3>
         <div className="player-hand">
@@ -177,7 +182,9 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             </div>
           )}
         </div>
+        </div>
 
+        <div className="split-more">
         <div className="divider" />
         <h3>Alle Spieler</h3>
         {room.playerOrder.map(id => {
@@ -204,6 +211,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             </div>
           );
         })}
+        </div>
       </div>
     );
   }
@@ -212,9 +220,12 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
   if (status === 'phase2start') {
     const la = room.lastAction;
     return (
-      <div className="game-area">
-        <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
+      <div className="game-area split-play pick">
+        <div className="split-info">
+          <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
+        </div>
 
+        <div className="split-board">
         {la && (
           <div key={JSON.stringify(la)} className={`feedback ${la.correct ? 'correct' : 'wrong'}`}>
             {la.message}
@@ -224,8 +235,11 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
           </div>
         )}
 
+        </div>
+
+        <div className="split-actions">
         <h2>Pyramide</h2>
-        <p style={{ textAlign: 'center', fontSize: 14, color: 'var(--text-muted)' }}>
+        <p className="pick-text" style={{ textAlign: 'center', fontSize: 14, color: 'var(--text-muted)' }}>
           Die Pyramide wird Karte für Karte aufgedeckt. Hast du eine Karte mit gleichem Wert,
           wird sie abgelegt und du darfst verteilen. Wer am Ende die meisten Karten hat, muss Busfahren.
         </p>
@@ -242,6 +256,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             <Clock size={16} strokeWidth={2} /> Warte auf den Host…
           </div>
         )}
+        </div>
       </div>
     );
   }
@@ -252,12 +267,17 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
     const myHand = room.players[playerId]?.hand ?? [];
 
     return (
-      <div className="game-area">
-        <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
-        <h2>Pyramidenphase</h2>
+      <div className="game-area split-play pyramid">
+        <div className="split-info">
+          <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
+          <h2>Pyramidenphase</h2>
+        </div>
 
-        <PyramidGrid pyramid={room.pyramid} rows={room.settings.pyramidRows} />
+        <div className="split-board">
+          <PyramidGrid pyramid={room.pyramid} rows={room.settings.pyramidRows} />
+        </div>
 
+        <div className="split-actions">
         {room.pyramidMatchText && (
           <div className="feedback" style={{ color: 'var(--primary)' }}>
             {room.pyramidMatchText}
@@ -307,6 +327,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             </div>
           </>
         )}
+        </div>
       </div>
     );
   }
@@ -327,9 +348,10 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
     }
 
     return (
-      <div className="game-area">
+      <div className="game-area split-play half tiebreak">
+        <div className="split-board">
         <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
-        <h2>Busfahrer-Ermittlung</h2>
+        <h2 className="split-hide">Busfahrer-Ermittlung</h2>
 
         {room.pyramidMatchText && (
           <div className="feedback" style={{ color: 'var(--primary)', fontSize: 14 }}>
@@ -426,7 +448,8 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginBottom: 12 }}>
               {candidates.map(id => (
                 <div key={id} style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4, color: playerColor(room.playerOrder, id) }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                    <span className="player-dot" style={{ background: playerColor(room.playerOrder, id) }} />{' '}
                     {room.players[id]?.name}
                   </div>
                   <CardComponent card={picks[id]} />
@@ -444,6 +467,9 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
           </div>
         )}
 
+        </div>
+
+        <div className="split-actions">
         <div className="divider" />
         <h3>Kartenübersicht</h3>
         {room.playerOrder.map(id => {
@@ -461,6 +487,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             </div>
           );
         })}
+        </div>
       </div>
     );
   }
@@ -584,7 +611,8 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
     return (
       <>
         {!left && <Confetti />}
-        <div className="game-area">
+        <div className="game-area split-play half">
+          <div className="split-board">
           <h1><Bus size={22} strokeWidth={1.75} /> Busfahren</h1>
           <div className="info-box">
             <p style={{ fontSize: 20, fontWeight: 700 }}>
@@ -599,6 +627,8 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
             )}
             <p style={{ color: 'var(--text-muted)', fontSize: 15, margin: 0 }}>Prost an alle!</p>
           </div>
+          </div>
+          <div className="split-actions">
           {isHost && (
             <button disabled={busy} onClick={() => run(() => restartGame(room))}>
               <RotateCcw size={15} /> Nochmal spielen
@@ -607,6 +637,7 @@ export default function Game({ room, playerId, isLocalMode, onLocalTurnDone }: P
           {!isHost && (
             <div className="waiting-text">Warte auf den Host…</div>
           )}
+          </div>
         </div>
       </>
     );

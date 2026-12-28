@@ -86,7 +86,8 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
     return (
       <>
         <Confetti />
-        <div className="game-area">
+        <div className="game-area split-play half">
+          <div className="split-board">
           <h1><Grid3x3 size={22} strokeWidth={1.75} /> Das Fenster</h1>
           {!room.isLocal && (
             <p style={{ textAlign: 'center', fontSize: 12, opacity: 0.8, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
@@ -101,12 +102,16 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
               <p style={{ margin: 0, opacity: 0.8 }}>Verteile deine 10 Schlücke!</p>
             )}
           </div>
+          {isWinner && (
+            <p style={{ textAlign: 'center', fontWeight: 700, fontSize: 18 }}>
+              Noch {sipsLabel(room.sipsRemaining)}
+            </p>
+          )}
+          </div>
 
+          <div className="split-actions">
           {isWinner && (
             <>
-              <p style={{ textAlign: 'center', fontWeight: 700, fontSize: 18 }}>
-                Noch {sipsLabel(room.sipsRemaining)}
-              </p>
               <ul className="player-list">
                 {playerOrder.filter(id => id !== playerId).map(id => {
                   const color = playerColor(playerOrder, id);
@@ -134,9 +139,11 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
                   );
                 })}
               </ul>
-              <button onClick={() => run(() => finishSipDistribution(room))} disabled={loading} style={{ marginTop: 8 }}>
-                {room.sipsRemaining > 0 ? `Fertig (${room.sipsRemaining} übrig)` : 'Fertig'}
-              </button>
+              <div className="split-dock">
+                <button onClick={() => run(() => finishSipDistribution(room))} disabled={loading} style={{ marginTop: 8 }}>
+                  {room.sipsRemaining > 0 ? `Fertig (${room.sipsRemaining} übrig)` : 'Fertig'}
+                </button>
+              </div>
             </>
           )}
 
@@ -148,6 +155,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
               <SipsSummary room={room} />
             </>
           )}
+          </div>
         </div>
       </>
     );
@@ -158,7 +166,8 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
     return (
       <>
         <Confetti />
-        <div className="game-area">
+        <div className="game-area split-play half">
+          <div className="split-board">
           <h1><Grid3x3 size={22} strokeWidth={1.75} /> Das Fenster</h1>
           {!room.isLocal && (
             <p style={{ textAlign: 'center', fontSize: 12, opacity: 0.8, margin: '-8px 0 8px', letterSpacing: 2, fontWeight: 600 }}>
@@ -171,7 +180,11 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
             </p>
             <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 15 }}>Prost an alle!</p>
           </div>
+          </div>
+          <div className="split-actions">
           <SipsSummary room={room} />
+          </div>
+          <div className="split-dock">
           {isHost && (
             <button onClick={() => run(() => restartQuadratGame(room))} disabled={loading}>
               <RotateCcw size={15} /> Nochmal spielen
@@ -180,6 +193,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
           {!isHost && (
             <div className="waiting-text">Warte auf den Host…</div>
           )}
+          </div>
         </div>
       </>
     );
@@ -220,9 +234,9 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
   return (
     <div className="game-area split-play fenster">
       {passPopup && (
-        <div style={{
+        <div className="overlay" style={{
           position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200,
         }}>
           <div style={{
             background: 'var(--card)', borderRadius: 18, padding: '28px 32px',

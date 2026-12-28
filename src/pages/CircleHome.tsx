@@ -90,7 +90,8 @@ export default function CircleHome({ onJoined, onBack, initialCode }: Props) {
 
   if (localSetup) {
     return (
-      <div className="game-area">
+      <div className="game-area split-play half">
+        <div className="split-board">
         <button className="back-btn" onClick={() => { setLocalSetup(false); setError(''); }}>
           ‹ Zurück
         </button>
@@ -122,6 +123,9 @@ export default function CircleHome({ onJoined, onBack, initialCode }: Props) {
           </div>
         ))}
 
+        </div>
+
+        <div className="split-actions">
         {localPlayers.length < 10 && (
           <button className="secondary" onClick={addLocalPlayer} style={{ marginBottom: 8 }}>
             <Plus size={16} strokeWidth={2.5} /> Spieler hinzufügen
@@ -133,12 +137,14 @@ export default function CircleHome({ onJoined, onBack, initialCode }: Props) {
         <button onClick={handleLocalStart} disabled={loading}>
           <Play size={16} strokeWidth={2} /> Lokal starten
         </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="game-area">
+    <div className="game-area split-play half">
+      <div className="split-board">
       <button className="back-btn" onClick={onBack}>‹ Zurück</button>
       <h1><Circle size={22} strokeWidth={1.75} /> Circle</h1>
 
@@ -161,6 +167,9 @@ export default function CircleHome({ onJoined, onBack, initialCode }: Props) {
         <Monitor size={16} strokeWidth={2} /> Lokal (1 Gerät)
       </button>
 
+      </div>
+
+      <div className="split-actions">
       <div className="divider" />
 
       <label>Raumcode eingeben</label>
@@ -176,6 +185,7 @@ export default function CircleHome({ onJoined, onBack, initialCode }: Props) {
       <button className="secondary" onClick={handleJoin} disabled={loading}>
         <LogIn size={16} strokeWidth={2} /> {loading ? 'Verbinde…' : 'Raum beitreten'}
       </button>
+      </div>
     </div>
   );
 }

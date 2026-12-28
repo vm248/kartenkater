@@ -26,7 +26,7 @@ export default function PlayersDialog({ players, playerOrder, hostId, ownId, can
 
   return (
     <div
-      style={{
+      className="overlay" style={{
         position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 300, padding: '1rem',
       }}

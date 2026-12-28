@@ -7,7 +7,7 @@ import type { CircleRoom } from './circleTypes';
 import { getPlayerId, leaveRoom, joinRoom, deleteLocalRoom, kickPlayer, restartGame } from './gameActions';
 import { leaveQuadratRoom, joinQuadratRoom, deleteLocalQuadratRoom, kickQuadratPlayer, restartQuadratGame } from './quadratActions';
 import { leaveCircleRoom, joinCircleRoom, deleteLocalCircleRoom, kickCirclePlayer, restartCircleGame } from './circleActions';
-import { Sun, Moon, Home as HomeIcon, WifiOff, Check, Info, X, AlertTriangle, Send, Bell, BellOff, RefreshCw, RotateCcw, Users } from 'lucide-react';
+import { Sun, Moon, Home as HomeIcon, WifiOff, Check, Info, X, AlertTriangle, Send, Bell, BellOff, RefreshCw, RotateCcw, RotateCw, Users } from 'lucide-react';
 import { submitErrorReport } from './errorActions';
 import ErrorBoundary from './components/ErrorBoundary';
 import NoticeToast from './components/NoticeToast';
@@ -15,6 +15,7 @@ import PlayersDialog from './components/PlayersDialog';
 import { claimHost } from './roomUtils';
 import { showNotice, useAction } from './useAction';
 import { addLeave, flushLeaves, type PendingLeave } from './leaveQueue';
+import { useFlip } from './useFlip';
 import { onUpdateReady } from './registerSW';
 import GameSelection from './pages/GameSelection';
 import Home from './pages/Home';
@@ -540,6 +541,7 @@ export default function App() {
     // In Phase 1 the card result must be acknowledged before handing off the device
     // (at the start of a round there is no result yet)
     && (room?.status !== 'phase1' || phase1HandoffReady || !room.lastAction);
+  const { flipped, toggleFlip } = useFlip(localActiveId, needsHandoff ? localTurnId : null);
   const activeRoomForHandoff = room ?? quadratRoom ?? circleRoom;
 
   const currentTheme = THEMES.find(t => t.id === theme) ?? THEMES[0];
@@ -627,14 +629,17 @@ export default function App() {
         display: 'flex', alignItems: 'center',
         justifyContent: 'space-between', padding: '0 6px', height: 52,
       }}>
-        {/* Left: color theme picker */}
-        <div ref={themePickerRef} style={{ position: 'relative' }}>
+        {/* Left: color theme picker + turn the screen */}
+        <div ref={themePickerRef} style={{ position: 'relative', display: 'flex' }}>
           <button className="icon-btn icon-btn-ghost" onClick={() => setShowThemePicker(p => !p)} title="Farbthema" aria-label="Farbthema wählen" aria-expanded={showThemePicker}>
             <span style={{
               display: 'inline-block', width: 16, height: 16, borderRadius: '50%',
               background: `linear-gradient(135deg, ${currentTheme.colors[0]}, ${currentTheme.colors[1]})`,
               verticalAlign: 'middle',
             }} />
+          </button>
+          <button className="icon-btn icon-btn-ghost" onClick={toggleFlip} title="Bildschirm umdrehen" aria-label="Bildschirm um 180 Grad drehen" aria-pressed={flipped}>
+            <RotateCw size={18} strokeWidth={2} />
           </button>
           {showThemePicker && (
             <div style={{
@@ -694,7 +699,7 @@ export default function App() {
       {/* Confirm leaving a running game */}
       {confirmLeave && (
         <div
-          style={{
+          className="overlay" style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 450, padding: '1rem',
           }}
@@ -736,7 +741,7 @@ export default function App() {
 
       {/* Too few players popup */}
       {tooFewPlayers && (
-        <div style={{
+        <div className="overlay" style={{
           position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200,
         }}>
@@ -767,7 +772,7 @@ export default function App() {
       )}
 
       {showWelcome && (
-        <div style={{
+        <div className="overlay" style={{
           position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 600, padding: '1.25rem',
@@ -778,7 +783,7 @@ export default function App() {
             animation: 'fadeInOpacity 0.3s ease',
           }}>
             <div style={{ textAlign: 'center', marginBottom: 20 }}>
-              <svg viewBox="0 0 100 100" width="88" height="88" style={{ display: 'block', margin: '0 auto 14px', overflow: 'visible' }}>
+              <svg className="welcome-art" viewBox="0 0 100 100" width="88" height="88" style={{ display: 'block', margin: '0 auto 14px', overflow: 'visible' }}>
                 {/* Back card: right, rotated clockwise */}
                 <g transform="translate(60,50) rotate(13)">
                   <rect x="-28" y="-38" width="56" height="76" rx="5"
@@ -856,7 +861,7 @@ export default function App() {
 
       {showInfo && (
         <div
-          style={{
+          className="overlay" style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 200, padding: '1rem',
@@ -990,6 +995,10 @@ export default function App() {
           }}>
             Anzeigen
           </button>
+          {/* The other side of the table: the app remembers the direction per player */}
+          <button className="secondary" style={{ maxWidth: 280 }} onClick={toggleFlip}>
+            <RotateCw size={16} strokeWidth={2} /> Umdrehen
+          </button>
         </div>
       )}
 
@@ -1018,7 +1027,7 @@ export default function App() {
       {/* Quick-join popup (from share link / QR code) */}
       {joinPrompt && !alreadyInInvitedRoom && (
         <div
-          style={{
+          className="overlay" style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 400, padding: '1rem',
@@ -1111,7 +1120,7 @@ export default function App() {
       {/* Error report modal */}
       {showErrorReport && (
         <div
-          style={{
+          className="overlay" style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 300, padding: '1rem',

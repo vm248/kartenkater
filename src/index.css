@@ -643,6 +643,12 @@ body.dark .card-back.slot-unavailable { opacity: 0.4; border-color: rgba(255,255
   button.secondary { min-height: 52px; }
 }
 
+/* ── Share buttons (lobby) ──────────────────────────────── */
+.share-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+
+/* ── Main menu ──────────────────────────────────────────── */
+.menu-list { display: flex; flex-direction: column; gap: 8px; }
+
 /* ── Playing screens: info / board / actions ────────────── */
 .fenster .split-board { display: flex; justify-content: center; margin: 1rem 0; }
 .circle-draw { margin-top: 12px; width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -671,12 +677,69 @@ body.dark .card-back.slot-unavailable { opacity: 0.4; border-color: rgba(255,255
   }
   .split-play .split-info    { grid-column: 2; grid-row: 1; margin: 0; padding-top: 62px; }
   .split-play .split-actions { grid-column: 2; grid-row: 2; margin: 0; padding-bottom: 76px; }
-  .split-info h1, .split-info h2.split-hide, .fenster-code { display: none; }
+  .split-play h1, .fenster-code { display: none; }
+  .split-play .split-hide { display: none !important; }
   .split-actions .info-box { margin: 0 !important; padding: 8px 12px; }
   .split-actions .card-display { margin: 0.5rem 0; padding: 0.6rem 1rem; }
   .fenster .split-board .card-style, .fenster .split-board .card-back, .fenster-gap {
     width: var(--cell-w) !important; height: var(--cell-h) !important;
   }
+
+  /* Busfahren guessing: own cards | question and buttons, then everyone's cards */
+  #root:has(.split-play.guess), #root:has(.split-play.pick) { --board: 210px; }
+  .split-play.guess { grid-template-rows: auto auto 1fr; }
+  .split-play.guess .split-board   { grid-row: 1 / 4; }
+  .split-play.guess .split-actions { padding-bottom: 0; }
+  .split-play.guess .split-more    { grid-column: 2; grid-row: 3; padding-bottom: 76px; }
+  .guess .turn-banner { margin: 2px 0 8px; padding: 10px 12px 8px; }
+  .guess .turn-banner-title { font-size: 17px; margin: 0 0 2px; }
+  .guess .turn-banner-text  { font-size: 14px; margin-bottom: 8px; }
+  .guess .split-actions .feedback { margin: 0 0 8px; padding: 10px 14px; }
+  .guess .split-actions .feedback:has(.card-style) { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .guess h2, .pick h2, .pyramid h2 { margin-bottom: 8px; }
+  .guess .player-hand { padding: 10px 12px; }
+
+  /* Pyramid: cards scale so that all rows fit on the screen */
+  #root:has(.split-play.pyramid) { --board: calc((var(--vh) - 20px) * 0.727 + 10px); }
+  .split-play .pyramid-grid { margin: 0; gap: 5px; --ph: min(72px, calc((var(--vh) - 50px) / var(--rows))); }
+  .split-play .pyramid-row  { gap: 5px; }
+  .split-play .pyramid-cell, .split-play .pyramid-cell > * { height: var(--ph) !important; width: calc(var(--ph) * 0.727) !important; }
+
+  /* Two halves (start screens, lobbies, results): each side scrolls on its own */
+  #root:has(.split-play.half) { --board: max(270px, 46vw); }
+  .half .split-board { display: block; overflow-y: auto; padding: 10px 0; }
+  .split-play.half .split-board h1 { display: flex; font-size: 20px; margin: 0 0 8px; }
+  .split-play.half .split-actions  { grid-row: 1; padding-top: 62px; }
+  .half .room-code { margin: 0 0 8px; padding: 6px; font-size: 28px; }
+  .half .split-board h2 { font-size: 14px; margin-bottom: 4px; }
+  .half .split-board input { padding-top: 10px; padding-bottom: 10px; }
+  .half .back-btn { padding: 6px 12px; margin: 0; min-height: 40px; }
+  .share-row { flex-wrap: nowrap; gap: 6px; margin-bottom: 6px; }
+  .share-row .copy-btn { flex: 1; padding: 4px 6px; font-size: 12px; line-height: 1.15; }
+  .split-play.tiebreak .split-board h1 { display: none; }
+  .tiebreak .split-board .feedback { margin: 0 0 8px; padding: 8px 12px; }
+  .tiebreak .info-box { margin: 0; padding: 10px 12px; }
+  .tiebreak .card-pick > * { width: 42px !important; height: 58px !important; }
+  .split-info h2 { margin-bottom: 4px; }
+  .bus .split-actions > p { margin: 4px 0 6px; }
+  .split-board > .divider:first-child, .half .split-actions > .divider:first-child { display: none; }
+  .split-dock {
+    position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: 0; z-index: 90;
+    width: var(--board); padding: 6px 0 10px; background: var(--card);
+  }
+  .split-dock button { margin: 0 !important; }
+  .split-dock p { margin: 4px 0 0; }
+  .split-dock .waiting-text { padding: 8px 0; }
+  .split-play:has(.split-dock) .split-board { padding-bottom: 96px; }
+
+  /* Main menu: games in two columns */
+  #root:has(.menu)  { padding: 68px 12px 72px; }
+  .menu             { max-width: 760px; min-height: 0; margin: 0; padding: 14px 16px; }
+  .menu-title       { margin-bottom: 10px !important; padding: 0 !important; }
+  .menu-title p, .menu-footer { display: none; }
+  .menu-list        { display: grid; grid-template-columns: 1fr 1fr; }
+  .menu-list button { margin: 0; }
+  .welcome-art      { display: none !important; }
 
   /* A drawn card: what to do comes first, the Daumenking and rule bars below it */
   .split-play.card .split-actions { grid-row: 1; padding: 62px 0 0; }
@@ -692,6 +755,8 @@ body.dark .card-back.slot-unavailable { opacity: 0.4; border-color: rgba(255,255
   .circle-draw button { max-width: none; padding: 12px 8px; }
   .split-actions button, .copy-btn, button.danger { min-height: 44px; }
 
+  .app-bottom-bar button { padding: 0 8px !important; white-space: nowrap; }
+
   /* The two app bars move over the right column so they don't cover the board */
   #root:has(.split-play) .app-top-bar, #root:has(.split-play) .app-bottom-bar {
     height: 46px !important; left: auto !important; transform: none !important; max-width: none !important;
@@ -699,3 +764,19 @@ body.dark .card-back.slot-unavailable { opacity: 0.4; border-color: rgba(255,255
     width: calc(100% - var(--board) - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
   }
 }
+
+/* Very low landscape screens: leave out what isn't needed to play */
+@media (orientation: landscape) and (max-height: 350px) {
+  .menu-title, .menu-list button > div:nth-child(2) > div:nth-child(2), .pick-text { display: none !important; }
+}
+
+/* Dialogs scroll when they are higher than the screen */
+.overlay { overflow-y: auto; align-items: safe center !important; }
+.overlay > * { flex-shrink: 0; }
+
+/* ── Whole screen turned by 180° (players sitting opposite) ─
+   The body is rotated, so everything position: fixed turns with it. The page then has to
+   scroll inside #root, because a rotated body can't use the browser's own scrolling. */
+html.flipped { overflow: hidden; }
+html.flipped body { transform: rotate(180deg); height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+html.flipped #root { height: 100%; overflow-y: auto; overscroll-behavior: contain; align-items: flex-start; }
