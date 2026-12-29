@@ -1,8 +1,19 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Short commit hash: from Cloudflare Pages, otherwise from git. */
+function appVersion(): string {
+  try {
+    return (process.env.CF_PAGES_COMMIT_SHA || execSync('git rev-parse HEAD').toString()).trim().slice(0, 7);
+  } catch {
+    return 'lokal';
+  }
+}
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   build: {
     rolldownOptions: {
       output: {
@@ -30,6 +41,8 @@ export default defineConfig({
         clientsClaim: true,
         importScripts: ['notification-click.js'],
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // Players never need the dashboard; it is loaded from the network when opened
+        globIgnores: ['**/DevDashboard-*.js'],
       },
       manifest: {
         name: 'Kartenkater',

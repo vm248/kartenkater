@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot, disableNetwork, enableNetwork } from 'firebase/firestore';
+import { disableNetwork, enableNetwork } from 'firebase/firestore';
 import { db } from './firebase';
 import type { GameRoom } from './types';
 import type { QuadratRoom } from './quadratTypes';
@@ -7,8 +7,8 @@ import type { CircleRoom } from './circleTypes';
 import { getPlayerId, leaveRoom, joinRoom, deleteLocalRoom, kickPlayer, restartGame } from './gameActions';
 import { leaveQuadratRoom, joinQuadratRoom, deleteLocalQuadratRoom, kickQuadratPlayer, restartQuadratGame } from './quadratActions';
 import { leaveCircleRoom, joinCircleRoom, deleteLocalCircleRoom, kickCirclePlayer, restartCircleGame } from './circleActions';
-import { Sun, Moon, Home as HomeIcon, WifiOff, Check, Info, X, AlertTriangle, Send, Bell, BellOff, RefreshCw, RotateCcw, RotateCw, Users } from 'lucide-react';
-import { submitErrorReport } from './errorActions';
+import { Sun, Moon, Home as HomeIcon, WifiOff, Check, Info, X, AlertTriangle, Send, Vibrate, VibrateOff, RefreshCw, RotateCcw, RotateCw, Users } from 'lucide-react';
+import { APP_VERSION, submitErrorReport } from './errorActions';
 import ErrorBoundary from './components/ErrorBoundary';
 import NoticeToast from './components/NoticeToast';
 import PlayersDialog from './components/PlayersDialog';
@@ -17,6 +17,8 @@ import { showNotice, useAction } from './useAction';
 import { addLeave, flushLeaves, type PendingLeave } from './leaveQueue';
 import { useFlip } from './useFlip';
 import { useWakeLock } from './useWakeLock';
+import { useBackButton } from './useBackButton';
+import { useRoomSubscription } from './useRoomSubscription';
 import { onUpdateReady } from './registerSW';
 import GameSelection from './pages/GameSelection';
 import Home, { type GameId } from './pages/Home';
@@ -114,8 +116,7 @@ export default function App() {
   const localIdsRef = useRef(localPlayerIds);
   localIdsRef.current = localPlayerIds;
 
-  // Firestore sync state: re-subscribe counter and "showing cached data" flag
-  const [syncNonce, setSyncNonce] = useState(0);
+  // Firestore sync state: "showing cached data" flag
   const [fromCache, setFromCache] = useState(false);
   const [showSyncBanner, setShowSyncBanner] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -167,7 +168,7 @@ export default function App() {
     if (join && (game === 'busfahren' || game === 'quadrat' || game === 'circle')) {
       setJoinPrompt({ code: join.toUpperCase(), game });
       setJoinPromptName(localStorage.getItem('busfahren_name') ?? '');
-      window.history.replaceState({}, '', window.location.pathname);
+      window.history.replaceState(window.history.state, '', window.location.pathname);
     }
   }, []);
 
@@ -273,80 +274,14 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  useEffect(() => {
-    if (!roomId) return;
-    localStorage.setItem('busfahren_room', roomId);
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const unsub = onSnapshot(doc(db, 'rooms', roomId), { includeMetadataChanges: true }, snap => {
-      const cached = snap.metadata.fromCache;
-      setFromCache(cached);
-      if (snap.exists()) {
-        const data = snap.data() as GameRoom;
-        // Only trust server data for "you're no longer in this room"
-        if (!cached && !isMember(data.playerOrder)) { handleLeave(); showNotice('Du bist nicht mehr in diesem Raum.'); return; }
-        setRoom(data);
-      } else if (!cached) {
-        handleLeave();
-        showNotice('Diesen Raum gibt es nicht mehr.');
-      }
-    }, err => {
-      // Listener died (e.g. network / quota) → show it and subscribe again
-      console.warn('Firestore listener error', err);
-      setFromCache(true);
-      retry = setTimeout(() => setSyncNonce(n => n + 1), 2000);
-    });
-    return () => { unsub(); if (retry) clearTimeout(retry); };
-  }, [roomId, syncNonce]);
-
-  useEffect(() => {
-    if (!quadratRoomId) return;
-    localStorage.setItem('quadrat_room', quadratRoomId);
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const unsub = onSnapshot(doc(db, 'quadrat', quadratRoomId), { includeMetadataChanges: true }, snap => {
-      const cached = snap.metadata.fromCache;
-      setFromCache(cached);
-      if (snap.exists()) {
-        const data = snap.data() as QuadratRoom;
-        // Only trust server data for "you're no longer in this room"
-        if (!cached && !isMember(data.playerOrder)) { handleLeave(); showNotice('Du bist nicht mehr in diesem Raum.'); return; }
-        setQuadratRoom(data);
-      } else if (!cached) {
-        handleLeave();
-        showNotice('Diesen Raum gibt es nicht mehr.');
-      }
-    }, err => {
-      // Listener died (e.g. network / quota) → show it and subscribe again
-      console.warn('Firestore listener error', err);
-      setFromCache(true);
-      retry = setTimeout(() => setSyncNonce(n => n + 1), 2000);
-    });
-    return () => { unsub(); if (retry) clearTimeout(retry); };
-  }, [quadratRoomId, syncNonce]);
-
-  useEffect(() => {
-    if (!circleRoomId) return;
-    localStorage.setItem('circle_room', circleRoomId);
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const unsub = onSnapshot(doc(db, 'circle', circleRoomId), { includeMetadataChanges: true }, snap => {
-      const cached = snap.metadata.fromCache;
-      setFromCache(cached);
-      if (snap.exists()) {
-        const data = snap.data() as CircleRoom;
-        // Only trust server data for "you're no longer in this room"
-        if (!cached && !isMember(data.playerOrder)) { handleLeave(); showNotice('Du bist nicht mehr in diesem Raum.'); return; }
-        setCircleRoom(data);
-      } else if (!cached) {
-        handleLeave();
-        showNotice('Diesen Raum gibt es nicht mehr.');
-      }
-    }, err => {
-      // Listener died (e.g. network / quota) → show it and subscribe again
-      console.warn('Firestore listener error', err);
-      setFromCache(true);
-      retry = setTimeout(() => setSyncNonce(n => n + 1), 2000);
-    });
-    return () => { unsub(); if (retry) clearTimeout(retry); };
-  }, [circleRoomId, syncNonce]);
+  const sync = {
+    isMember,
+    onCached: setFromCache,
+    onGone: (message: string) => { handleLeave(); showNotice(message); },
+  };
+  useRoomSubscription<GameRoom>('rooms', 'busfahren_room', roomId, { ...sync, onData: setRoom });
+  useRoomSubscription<QuadratRoom>('quadrat', 'quadrat_room', quadratRoomId, { ...sync, onData: setQuadratRoom });
+  useRoomSubscription<CircleRoom>('circle', 'circle_room', circleRoomId, { ...sync, onData: setCircleRoom });
 
   function isMember(order: string[]): boolean {
     return order.includes(playerId) || localIdsRef.current.some(id => order.includes(id));
@@ -406,10 +341,7 @@ export default function App() {
     handleLeave();
   }
   function handleHomeClick() {
-    const running = (room && room.status !== 'lobby' && room.status !== 'finished')
-      || (quadratRoom && quadratRoom.status !== 'lobby' && quadratRoom.status !== 'finished')
-      || (circleRoom && circleRoom.status !== 'lobby' && circleRoom.status !== 'finished');
-    if (running) setConfirmLeave(true);
+    if (gameRunning) setConfirmLeave(true);
     else if (inRoom) handleUserLeave();
     else setSelectedGame(null);
   }
@@ -424,7 +356,10 @@ export default function App() {
   // A new version is active: load it, but only where a reload interrupts nobody
   const idleInMenu = !inRoom && !selectedGame && !joinPrompt && !showErrorReport && !showInfo && !showWelcome;
   useEffect(() => {
-    if (updateReady && idleInMenu) window.location.reload();
+    if (!updateReady || !idleInMenu) return;
+    // Short delay: useBackButton may still be tidying up the history
+    const t = setTimeout(() => window.location.reload(), 300);
+    return () => clearTimeout(t);
   }, [updateReady, idleInMenu]);
 
   const isLoadingRoom = (!!roomId && !room) || (!!quadratRoomId && !quadratRoom) || (!!circleRoomId && !circleRoom);
@@ -438,6 +373,8 @@ export default function App() {
   const activeRoom    = (room        && room.status        !== 'lobby' && room.status        !== 'finished') ? room        : null;
   const activeQuadrat = (quadratRoom && quadratRoom.status !== 'lobby' && quadratRoom.status !== 'finished') ? quadratRoom : null;
   const activeCircle  = (circleRoom  && circleRoom.status  !== 'lobby' && circleRoom.status  !== 'finished') ? circleRoom  : null;
+
+  const gameRunning = !!(activeRoom || activeQuadrat || activeCircle);
 
   // Busfahren phase3: busfahrer leaving already ends via leaveRoom; other players leaving doesn't interrupt the ride
   const tooFewPlayers =
@@ -565,20 +502,32 @@ export default function App() {
     if (document.hidden || !document.hasFocus()) notifyTurn();
   }, [myTurn]);
 
+  const dialogOpen = showErrorReport || confirmLeave || showPlayers || showInfo || !!joinPrompt || showThemePicker;
+  /** Closes the topmost dialog. While something is being sent it stays open. */
+  function closeTopDialog() {
+    if (showErrorReport) { if (!errorSubmitting) setShowErrorReport(false); }
+    else if (confirmLeave) setConfirmLeave(false);
+    else if (showPlayers) setShowPlayers(false);
+    else if (showInfo) setShowInfo(false);
+    else if (joinPrompt) { if (!joinPromptLoading) setJoinPrompt(null); }
+    else if (showThemePicker) setShowThemePicker(false);
+  }
+
+  // Back button: closes dialogs first, asks before leaving a room, otherwise returns to the main menu
+  useBackButton(!isDev && (!!inRoom || !!selectedGame), () => {
+    if (inRoom) setConfirmLeave(true);
+    else setSelectedGame(null);
+  });
+  useBackButton(!isDev && dialogOpen, closeTopDialog);
+  useBackButton(!isDev && showWelcome, dismissWelcome);
+
   // ESC closes the topmost dialog
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      if (showErrorReport && !errorSubmitting) setShowErrorReport(false);
-      else if (confirmLeave) setConfirmLeave(false);
-      else if (showPlayers) setShowPlayers(false);
-      else if (showInfo) setShowInfo(false);
-      else if (joinPrompt && !joinPromptLoading) setJoinPrompt(null);
-      else if (showThemePicker) setShowThemePicker(false);
-    }
+    if (!dialogOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeTopDialog(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [showErrorReport, errorSubmitting, confirmLeave, showPlayers, showInfo, joinPrompt, joinPromptLoading, showThemePicker]);
+  });
 
   if (isDev) {
     return (
@@ -688,7 +637,7 @@ export default function App() {
         {/* Right: haptic + dark mode */}
         <div style={{ display: 'flex', gap: 0 }}>
           <button className="icon-btn icon-btn-ghost" onClick={() => setHapticOn(h => !h)} title={hapticOn ? 'Vibration an' : 'Vibration aus'} aria-label="Vibration" aria-pressed={hapticOn}>
-            {hapticOn ? <Bell size={18} strokeWidth={2} /> : <BellOff size={18} strokeWidth={2} />}
+            {hapticOn ? <Vibrate size={18} strokeWidth={2} /> : <VibrateOff size={18} strokeWidth={2} />}
           </button>
           <button className="icon-btn icon-btn-ghost" onClick={() => setDark(d => !d)} title="Dark Mode" aria-label="Dark Mode" aria-pressed={dark}>
             {dark ? <Sun size={20} strokeWidth={2} /> : <Moon size={20} strokeWidth={2} />}
@@ -701,7 +650,7 @@ export default function App() {
         <div
           className="overlay" style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 450, padding: '1rem',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 550, padding: '1rem',
           }}
           onClick={() => setConfirmLeave(false)}
         >
@@ -713,14 +662,16 @@ export default function App() {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <p id="leave-title" style={{ fontSize: 19, fontWeight: 800, margin: '0 0 6px', letterSpacing: '-0.02em' }}>Spiel verlassen?</p>
+            <p id="leave-title" style={{ fontSize: 19, fontWeight: 800, margin: '0 0 6px', letterSpacing: '-0.02em' }}>{gameRunning ? 'Spiel verlassen?' : 'Raum verlassen?'}</p>
             <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px', lineHeight: 1.5 }}>
               {isLocalMode
                 ? 'Das lokale Spiel wird beendet.'
-                : 'Du wirst aus dem laufenden Spiel entfernt und kannst nicht wieder einsteigen.'}
+                : gameRunning
+                  ? 'Du wirst aus dem laufenden Spiel entfernt und kannst nicht wieder einsteigen.'
+                  : 'Du kannst mit dem Raumcode wieder beitreten.'}
             </p>
             <button className="danger" onClick={handleUserLeave}>Verlassen</button>
-            <button className="secondary" onClick={() => setConfirmLeave(false)}>Weiterspielen</button>
+            <button className="secondary" onClick={() => setConfirmLeave(false)}>{gameRunning ? 'Weiterspielen' : 'Hier bleiben'}</button>
           </div>
         </div>
       )}
@@ -973,6 +924,7 @@ export default function App() {
                 </p>
               </div>
             )}
+            <p style={{ margin: '12px 0 0', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>Version {APP_VERSION}</p>
           </div>
         </div>
       )}

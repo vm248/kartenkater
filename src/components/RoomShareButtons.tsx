@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackButton } from '../useBackButton';
 import { QRCodeSVG } from 'qrcode.react';
 import { Copy, Check, Link, QrCode, X } from 'lucide-react';
 
@@ -11,6 +12,7 @@ export default function RoomShareButtons({ roomId, game }: Props) {
   const [codeCopied, setCodeCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  useBackButton(showQr, () => setShowQr(false));
 
   const url = `${window.location.origin}${window.location.pathname}?join=${roomId}&game=${game}`;
 

@@ -107,7 +107,6 @@ export function checkGap(
 
 export function getCardEffect(
   value: CardValue,
-  suit: CardSuit,
   acesDrawn: number,
 ): CircleActionType {
   if (value === 'B') return 'jack';

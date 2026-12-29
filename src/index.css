@@ -444,6 +444,7 @@ button.card-pick:hover:not(:disabled) { box-shadow: none; }
 
 /* ── Notice toast (above the bottom bar and all dialogs) ── */
 .notice-toast {
+  pointer-events: none; /* must not swallow taps on the buttons below */
   position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%);
   z-index: 700; width: calc(100% - 24px); max-width: 480px;
   background: #DC2626; color: #fff; border-radius: 16px; padding: 12px 16px;

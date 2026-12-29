@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackButton } from '../useBackButton';
 import { X } from 'lucide-react';
 import { useAction } from '../useAction';
 import { playerColor } from '../playerColors';
@@ -20,6 +21,7 @@ interface Props {
 export default function PlayersDialog({ players, playerOrder, hostId, ownId, canRemove, isLocal, onRemove, onClaimHost, onClose }: Props) {
   const { busy, run } = useAction();
   const [confirm, setConfirm] = useState<string | null>(null);
+  useBackButton(!!confirm, () => setConfirm(null));
   const confirmId = confirm !== null && playerOrder.includes(confirm) ? confirm : null;
   const claiming = confirmId !== null && !canRemove;
   const confirmName = confirmId ? players[confirmId]?.name ?? '?' : '';

@@ -19,7 +19,7 @@ const delBtn: React.CSSProperties = { ...btnBase, background: 'transparent', bor
 const actionBtn: React.CSSProperties = { ...btnBase, gap: 5, padding: '5px 10px', borderRadius: 8, border: '1.5px solid var(--border)', background: 'transparent', color: '#e53e3e', fontSize: 12, fontWeight: 700, flexShrink: 0 };
 
 type RoomRow = { id: string; game: string; status: string; players: number; createdAt: number; };
-type ErrorRow = { id: string; message: string; timestamp: number; gameType?: string; roomId?: string; playerId?: string; userAgent?: string; };
+type ErrorRow = { id: string; message: string; timestamp: number; gameType?: string; roomId?: string; playerId?: string; userAgent?: string; version?: string; };
 
 function formatAge(ts: number): string {
   const diff = Date.now() - ts;
@@ -266,6 +266,7 @@ export default function DevDashboard() {
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{formatTs(e.timestamp)}</span>
                       {e.gameType && <GameBadge game={e.gameType} />}
                       {e.roomId && <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace' }}>{e.roomId}</span>}
+                      {e.version && <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'monospace' }}>v {e.version}</span>}
                     </div>
                     {e.userAgent && (
                       <p style={{ margin: '4px 0 0', fontSize: 10, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.userAgent}</p>

@@ -175,7 +175,7 @@ export async function drawCard(
     // Only the first gap in the game counts
     const createdGap = !cur.gapBroken && checkGap(cardIndex, cur.cards, cur.cardAngles);
     const customRule = customRuleFor(cur, card.value);
-    const effect = getCardEffect(card.value, card.suit, cur.acesDrawn);
+    const effect = getCardEffect(card.value, cur.acesDrawn);
 
     const pending: PendingCircleAction = {
       type: effect,
