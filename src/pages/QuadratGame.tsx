@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackButton } from '../useBackButton';
 import { Grid3x3, Check, X, RotateCcw, RotateCw, Clock, Beer } from 'lucide-react';
 import type { QuadratRoom, QCell } from '../quadratTypes';
 import { isAvailable, COMPARISON, getQuadratGuessOptions, impossibleQuadratOptions } from '../quadratLogic';
@@ -75,6 +76,7 @@ export default function QuadratGame({ room, playerId, isLocalMode }: Props) {
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
   const { busy: loading, run } = useAction();
   const [passPopup, setPassPopup] = useState(false);
+  useBackButton(passPopup, () => setPassPopup(false));
   const [flipped, setFlipped] = useState(false);
 
   const { status, grid, currentPlayerIndex, playerOrder, streak, lastAction, players, awaitingDrinkConfirm } = room;

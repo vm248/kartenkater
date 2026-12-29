@@ -60,6 +60,8 @@ Firestore (rooms/{code} | quadrat/{code} | circle/{code})
 | `src/useAction.ts` | Hook `useAction()` → `{ busy, run }`: Aktionen immer über `run()` ausführen (Doppel-Tap-Schutz, Fehler → `NoticeToast`); `showNotice(text)` für kurze Meldungen |
 | `src/pages/Home.tsx` | Startseite aller drei Spiele (Raum erstellen/beitreten, Lokal-Setup); Unterschiede stehen in der `GAMES`-Tabelle |
 | `src/localNames.ts` | Namen der letzten Lokal-Runde (`localStorage.kartenkater_local_names`), für alle Spiele gemeinsam |
+| `src/useBackButton.ts` | Zurück-Taste/-Geste: `useBackButton(aktiv, schließen)` schließt das zuletzt Geöffnete, fragt im Raum vor dem Verlassen nach. Neue Dialoge hier anmelden |
+| `src/useRoomSubscription.ts` | `onSnapshot`-Abo eines Raums (für alle drei Spiele), abonniert nach Listener-Fehlern neu |
 | `src/useWakeLock.ts` | Hält den Bildschirm im Raum an; nach 10 min ohne Tippen/Zug darf er wieder ausgehen |
 | `src/registerSW.ts` | Service-Worker-Registrierung mit stündlichem + Sichtbarkeits-Update-Check |
 | `scripts/generate-icons.js` | Generiert `public/icon-192.png` + `public/icon-512.png` via sharp |
@@ -128,7 +130,7 @@ Alle Spiele unterstützen einen Lokal-Modus (Gerät wird herumgegeben). `App.tsx
 ### Fehler melden (App.tsx + errorActions.ts)
 
 - Bottom Bar enthält "Fehler melden"-Button → öffnet Modal mit Textarea
-- `submitErrorReport()` in `src/errorActions.ts` schreibt in Firestore `errors/{id}`: `{ message, playerId, gameType?, roomId?, timestamp, userAgent }`
+- `submitErrorReport()` in `src/errorActions.ts` schreibt in Firestore `errors/{id}`: `{ message, playerId, gameType?, roomId?, timestamp, userAgent, version }` (`version` = Commit des Builds, `__APP_VERSION__` aus `vite.config.ts`, steht auch unten im Hilfe-Dialog)
 - Firestore Rules: `errors` erlaubt create ohne Auth, read/delete nur für `isAdmin()` (E-Mail-Check in `firestore.rules`)
 
 ### Developer Dashboard (DevDashboard.tsx)
@@ -145,7 +147,7 @@ Alle Spiele unterstützen einen Lokal-Modus (Gerät wird herumgegeben). `App.tsx
 
 `firebase/auth` wird nur im DevDashboard (`getAuth(app)`) geladen.
 
-**Verbindung**: `onSnapshot` mit `includeMetadataChanges` – Daten aus dem Cache zeigen nach 3 s ein Banner „Synchronisiere…“, Listener-Fehler lösen ein Resubscribe aus (`syncNonce`). Kommt die App nach > 5 s Hintergrund zurück (`visibilitychange`), wird per `disableNetwork`/`enableNetwork` neu verbunden (iOS-Safari-Fix). „Nicht mehr im Raum" wird nur aus Server-Daten abgeleitet, nie aus dem Cache.
+**Verbindung**: `onSnapshot` mit `includeMetadataChanges` – Daten aus dem Cache zeigen nach 3 s ein Banner „Synchronisiere…“, Listener-Fehler lösen ein Resubscribe aus (`src/useRoomSubscription.ts`). Kommt die App nach > 5 s Hintergrund zurück (`visibilitychange`), wird per `disableNetwork`/`enableNetwork` neu verbunden (iOS-Safari-Fix). „Nicht mehr im Raum" wird nur aus Server-Daten abgeleitet, nie aus dem Cache.
 
 Security Rules liegen in `firestore.rules`. **Muss manuell in der Firebase Console unter Firestore → Regeln eingespielt werden.**
 

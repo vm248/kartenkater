@@ -4,6 +4,7 @@ import { createRoom, joinRoom, createLocalRoom, getPlayerId } from '../gameActio
 import { createQuadratRoom, joinQuadratRoom, createLocalQuadratRoom } from '../quadratActions';
 import { createCircleRoom, joinCircleRoom, createLocalCircleRoom } from '../circleActions';
 import { MAX_PLAYERS } from '../roomUtils';
+import { useBackButton } from '../useBackButton';
 import { hasDuplicateName, loadLocalNames, saveLocalNames } from '../localNames';
 
 const GAMES = {
@@ -30,6 +31,7 @@ export default function Home({ game, onJoined, onBack }: Props) {
   const [localPlayers, setLocalPlayers] = useState(() =>
     // Same table as last time, in any of the games
     loadLocalNames().map((n, i) => ({ id: i === 0 ? getPlayerId() : crypto.randomUUID(), name: n })));
+  useBackButton(localSetup, () => { if (!loading) { setLocalSetup(false); setError(''); } });
   const nameInputs = useRef<(HTMLInputElement | null)[]>([]);
   const focusNew = useRef(false);
   useEffect(() => {
